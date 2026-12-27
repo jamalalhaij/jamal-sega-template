@@ -59,48 +59,100 @@
             android:backgroundTint="#80333333" />
     </RelativeLayout>
 
-    <!-- أزرار الأكشن على اليمين (A, B, C) -->
+    <!-- أزرار الأكشن على اليمين (X, Y, Z فوق A, B, C) -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="20dp"
-        android:orientation="horizontal">
+        android:layout_margin="16dp"
+        android:orientation="vertical"
+        android:gravity="end">
 
-        <Button
-            android:id="@+id/btnA"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_marginEnd="8dp"
-            android:text="A"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#80B71C1C" />
+        <!-- الصف العلوي: X, Y, Z -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="8dp">
 
-        <Button
-            android:id="@+id/btnB"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_marginEnd="8dp"
-            android:text="B"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#801B5E20" />
+            <Button
+                android:id="@+id/btnX"
+                android:layout_width="52dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="8dp"
+                android:text="X"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#804A148C" />
 
-        <Button
-            android:id="@+id/btnC"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:text="C"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#800D47A1" />
+            <Button
+                android:id="@+id/btnY"
+                android:layout_width="52dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="8dp"
+                android:text="Y"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#80006064" />
+
+            <Button
+                android:id="@+id/btnZ"
+                android:layout_width="52dp"
+                android:layout_height="46dp"
+                android:text="Z"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#80E65100" />
+        </LinearLayout>
+
+        <!-- الصف السفلي: A, B, C -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnA"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="8dp"
+                android:text="A"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#80B71C1C" />
+
+            <Button
+                android:id="@+id/btnB"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="8dp"
+                android:text="B"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#801B5E20" />
+
+            <Button
+                android:id="@+id/btnC"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:text="C"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#800D47A1" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- زر Start وزر الرجوع للقائمة -->
+    <!-- أزرار MODE و START و القائمة في الأعلى -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_margin="12dp"
         android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnMode"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:text="MODE"
+            android:textSize="11sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#80555555" />
 
         <Button
             android:id="@+id/btnStart"

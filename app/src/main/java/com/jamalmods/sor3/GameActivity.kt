@@ -31,20 +31,28 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         val surfaceView = findViewById<SurfaceView>(R.id.gameSurface)
         surfaceView.holder.addCallback(this)
 
+        // الأسهم
         setupButton(R.id.btnUp, 1 shl 4)
         setupButton(R.id.btnDown, 1 shl 5)
         setupButton(R.id.btnLeft, 1 shl 6)
         setupButton(R.id.btnRight, 1 shl 7)
-        setupButton(R.id.btnA, 1 shl 1)
+
+        // أزرار سيجا 6-button (A, B, C, X, Y, Z)
         setupButton(R.id.btnB, 1 shl 0)
+        setupButton(R.id.btnA, 1 shl 1)
         setupButton(R.id.btnC, 1 shl 8)
+        setupButton(R.id.btnX, 1 shl 9)
+        setupButton(R.id.btnY, 1 shl 10)
+        setupButton(R.id.btnZ, 1 shl 11)
+
+        // MODE و START
+        setupButton(R.id.btnMode, 1 shl 2)
         setupButton(R.id.btnStart, 1 shl 3)
 
         findViewById<Button>(R.id.btnMenu).setOnClickListener {
             finish()
         }
 
-        // نسخ ملف الروم من assets إلى ذاكرة التطبيق لتشغيله
         copyRomIfNeeded()
     }
 
