@@ -12,8 +12,12 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 
@@ -43,14 +47,20 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativeRunFrame()
     private external fun nativeSetSurface(surface: Surface?)
     private external fun nativeSetInput(mask: Int)
+    private external fun nativeSetCheat(index: Int, enabled: Boolean, code: String)
     private external fun nativeRelease()
 
     private var gameThread: Thread? = null
     @Volatile
     private var isRunning = false
+    @Volatile
+    private var isPaused = false
     private var inputMask = 0
     private var dpadMask = 0
     private var audioTrack: AudioTrack? = null
+
+    private data class CheatItem(val name: String, val code: String, var enabled: Boolean = false)
+    private val cheatsList = mutableListOf<CheatItem>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +69,17 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         val surfaceView = findViewById<SurfaceView>(R.id.gameSurface)
         surfaceView.holder.addCallback(this)
 
-        // تفعيل السحب الحر على الأسهم (يدعم الانتقال بين الاتجاهات بدون رفع الإصبع + الزوايا)
+        // قراءة أكواد الغش من game_config.json
+        loadCheatsFromConfig()
+
+        // تعطيل ابتلاع اللمس على أزرار الأسهم الداخلية حتى يعمل السحب والاتجاهات فوراً
+        listOf(R.id.btnUp, R.id.btnDown, R.id.btnLeft, R.id.btnRight).forEach { id ->
+            findViewById<View>(id).apply {
+                isClickable = false
+                isFocusable = false
+                isEnabled = false
+            }
+        }
         setupDpadSlide(findViewById(R.id.dpadContainer))
 
         // أزرار سيجا 6-button (A, B, C, X, Y, Z)
@@ -73,6 +93,11 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         // MODE و START
         setupButton(R.id.btnMode, MASK_MODE)
         setupButton(R.id.btnStart, MASK_START)
+
+        // زر الغش
+        val btnCheat = findViewById<Button>(R.id.btnCheat)
+        btnCheat.visibility = if (cheatsList.isNotEmpty()) View.VISIBLE else View.GONE
+        btnCheat.setOnClickListener { showCheatsDialog() }
 
         findViewById<Button>(R.id.btnMenu).setOnClickListener {
             finish()
@@ -91,6 +116,55 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             return
         }
         initAudio(sampleRate)
+    }
+
+    private fun loadCheatsFromConfig() {
+        try {
+            val jsonStr = assets.open("game_config.json").bufferedReader().use { it.readText() }
+            val cfg = JSONObject(jsonStr)
+            if (!cfg.optBoolean("show_cheats", true)) return
+            val arr = cfg.optJSONArray("cheats") ?: return
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val name = obj.optString("name", "")
+                val code = obj.optString("code", "")
+                if (name.isNotEmpty()) {
+                    cheatsList.add(CheatItem(name, code, false))
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun showCheatsDialog() {
+        isPaused = true
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+        }
+        cheatsList.forEachIndexed { index, item ->
+            val cb = CheckBox(this).apply {
+                text = item.name
+                isChecked = item.enabled
+                textSize = 16f
+                setOnCheckedChangeListener { _, checked ->
+                    item.enabled = checked
+                    if (item.code.isNotEmpty()) {
+                        nativeSetCheat(index, checked, item.code)
+                    }
+                }
+            }
+            container.addView(cb)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("أكواد الغش")
+            .setView(container)
+            .setPositiveButton("متابعة اللعب") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .setOnDismissListener {
+                isPaused = false
+            }
+            .show()
     }
 
     private fun initAudio(sampleRate: Int) {
@@ -113,7 +187,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                     .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                     .build()
             )
-            .setBufferSizeInBytes(minBuf)
+            .setBufferSizeInBytes(minBuf * 2)
             .setTransferMode(AudioTrack.MODE_STREAM)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -124,8 +198,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         audioTrack?.play()
     }
 
-    // دالة تُستدعى مباشرة من C++ لإرسال الصوت بأقل تأخير ممكن
     fun writeAudio(samples: ShortArray, count: Int) {
+        if (isPaused) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             audioTrack?.write(samples, 0, count, AudioTrack.WRITE_NON_BLOCKING)
         } else {
@@ -204,7 +278,9 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                 val frameTimeNs = 16_666_667L
                 while (isRunning) {
                     val start = System.nanoTime()
-                    nativeRunFrame()
+                    if (!isPaused) {
+                        nativeRunFrame()
+                    }
                     val elapsed = System.nanoTime() - start
                     val sleepMs = (frameTimeNs - elapsed) / 1_000_000L
                     if (sleepMs > 0) {

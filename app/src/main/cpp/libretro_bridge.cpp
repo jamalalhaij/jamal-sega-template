@@ -61,6 +61,7 @@ typedef void (*pfn_retro_deinit)(void);
 typedef bool (*pfn_retro_load_game)(const retro_game_info* game);
 typedef void (*pfn_retro_unload_game)(void);
 typedef void (*pfn_retro_run)(void);
+typedef void (*pfn_retro_cheat_set)(unsigned index, bool enabled, const char* code);
 typedef void (*pfn_retro_get_system_av_info)(retro_system_av_info* info);
 
 static void* core_handle = nullptr;
@@ -81,6 +82,7 @@ static pfn_retro_deinit fn_retro_deinit = nullptr;
 static pfn_retro_load_game fn_retro_load_game = nullptr;
 static pfn_retro_unload_game fn_retro_unload_game = nullptr;
 static pfn_retro_run fn_retro_run = nullptr;
+static pfn_retro_cheat_set fn_retro_cheat_set = nullptr;
 static pfn_retro_get_system_av_info fn_retro_get_av_info = nullptr;
 
 jint JNI_OnLoad(JavaVM* vm, void* reserved) {
@@ -179,6 +181,16 @@ static int16_t cb_input_state(unsigned port, unsigned device, unsigned index, un
 
 extern "C" {
 
+JNIEXPORT void JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeSetCheat(JNIEnv* env, jobject thiz, jint index, jboolean enabled, jstring codeStr) {
+    (void)thiz;
+    if (!fn_retro_cheat_set) return;
+    const char* c = env->GetStringUTFChars(codeStr, nullptr);
+    fn_retro_cheat_set(static_cast<unsigned>(index), enabled == JNI_TRUE, c);
+    env->ReleaseStringUTFChars(codeStr, c);
+}
+
+
 JNIEXPORT jboolean JNICALL
 Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, jstring corePath, jstring filesDir) {
     const char* path = env->GetStringUTFChars(corePath, nullptr);
@@ -225,6 +237,7 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, j
     fn_retro_load_game = (pfn_retro_load_game)dlsym(core_handle, "retro_load_game");
     fn_retro_unload_game = (pfn_retro_unload_game)dlsym(core_handle, "retro_unload_game");
     fn_retro_run = (pfn_retro_run)dlsym(core_handle, "retro_run");
+    fn_retro_cheat_set = (pfn_retro_cheat_set)dlsym(core_handle, "retro_cheat_set");
     fn_retro_get_av_info = (pfn_retro_get_system_av_info)dlsym(core_handle, "retro_get_system_av_info");
 
     if (!fn_retro_init || !fn_retro_load_game || !fn_retro_run) {
