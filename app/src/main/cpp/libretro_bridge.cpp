@@ -7,13 +7,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <cstdarg>
 #include <mutex>
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "JamalSega", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "JamalSega", __VA_ARGS__)
 
-// Libretro definitions
 enum {
     RETRO_ENVIRONMENT_SET_PIXEL_FORMAT = 10,
     RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY = 9,
@@ -31,7 +29,20 @@ struct retro_game_info {
     const char* meta;
 };
 
-typedef void (*retro_environment_t)(unsigned cmd, void* data);
+struct retro_system_av_info {
+    struct {
+        unsigned base_width;
+        unsigned base_height;
+        unsigned max_width;
+        unsigned max_height;
+        float aspect_ratio;
+    } geometry;
+    struct {
+        double fps;
+        double sample_rate;
+    } timing;
+};
+
 typedef bool (*retro_environment_cb_t)(unsigned cmd, void* data);
 typedef void (*retro_video_refresh_t)(const void* data, unsigned width, unsigned height, size_t pitch);
 typedef void (*retro_audio_sample_t)(int16_t left, int16_t right);
@@ -50,6 +61,7 @@ typedef void (*pfn_retro_deinit)(void);
 typedef bool (*pfn_retro_load_game)(const retro_game_info* game);
 typedef void (*pfn_retro_unload_game)(void);
 typedef void (*pfn_retro_run)(void);
+typedef void (*pfn_retro_get_system_av_info)(retro_system_av_info* info);
 
 static void* core_handle = nullptr;
 static ANativeWindow* g_window = nullptr;
@@ -59,11 +71,23 @@ static int g_pixel_format = RETRO_PIXEL_FORMAT_RGB565;
 static char g_dir_path[512] = {0};
 static bool g_game_loaded = false;
 
+// مراجع الصوت عبر JNI
+static JavaVM* g_jvm = nullptr;
+static jobject g_activity_obj = nullptr;
+static jmethodID g_write_audio_mid = nullptr;
+
 static pfn_retro_init fn_retro_init = nullptr;
 static pfn_retro_deinit fn_retro_deinit = nullptr;
 static pfn_retro_load_game fn_retro_load_game = nullptr;
 static pfn_retro_unload_game fn_retro_unload_game = nullptr;
 static pfn_retro_run fn_retro_run = nullptr;
+static pfn_retro_get_system_av_info fn_retro_get_av_info = nullptr;
+
+jint JNI_OnLoad(JavaVM* vm, void* reserved) {
+    (void)reserved;
+    g_jvm = vm;
+    return JNI_VERSION_1_6;
+}
 
 static bool cb_environment(unsigned cmd, void* data) {
     switch (cmd) {
@@ -124,8 +148,27 @@ static void cb_video_refresh(const void* data, unsigned width, unsigned height, 
     ANativeWindow_unlockAndPost(g_window);
 }
 
-static void cb_audio_sample(int16_t left, int16_t right) { (void)left; (void)right; }
-static size_t cb_audio_sample_batch(const int16_t* data, size_t frames) { (void)data; return frames; }
+static size_t cb_audio_sample_batch(const int16_t* data, size_t frames) {
+    if (!data || frames == 0 || !g_jvm || !g_activity_obj || !g_write_audio_mid) return frames;
+
+    JNIEnv* env = nullptr;
+    if (g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK && env) {
+        jsize sampleCount = static_cast<jsize>(frames * 2);
+        jshortArray arr = env->NewShortArray(sampleCount);
+        if (arr) {
+            env->SetShortArrayRegion(arr, 0, sampleCount, data);
+            env->CallVoidMethod(g_activity_obj, g_write_audio_mid, arr, sampleCount);
+            env->DeleteLocalRef(arr);
+        }
+    }
+    return frames;
+}
+
+static void cb_audio_sample(int16_t left, int16_t right) {
+    int16_t pair[2] = {left, right};
+    cb_audio_sample_batch(pair, 1);
+}
+
 static void cb_input_poll(void) {}
 
 static int16_t cb_input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
@@ -138,10 +181,17 @@ extern "C" {
 
 JNIEXPORT jboolean JNICALL
 Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, jstring corePath, jstring filesDir) {
-    (void)thiz;
     const char* path = env->GetStringUTFChars(corePath, nullptr);
     const char* dir = env->GetStringUTFChars(filesDir, nullptr);
     strncpy(g_dir_path, dir, sizeof(g_dir_path) - 1);
+
+    if (g_activity_obj) {
+        env->DeleteGlobalRef(g_activity_obj);
+        g_activity_obj = nullptr;
+    }
+    g_activity_obj = env->NewGlobalRef(thiz);
+    jclass cls = env->GetObjectClass(thiz);
+    g_write_audio_mid = env->GetMethodID(cls, "writeAudio", "([SI)V");
 
     if (core_handle) {
         if (g_game_loaded && fn_retro_unload_game) fn_retro_unload_game();
@@ -152,6 +202,9 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, j
     }
 
     core_handle = dlopen("libgenesis_plus_gx.so", RTLD_LAZY);
+    if (!core_handle) {
+        core_handle = dlopen(path, RTLD_LAZY);
+    }
     env->ReleaseStringUTFChars(corePath, path);
     env->ReleaseStringUTFChars(filesDir, dir);
 
@@ -172,6 +225,7 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, j
     fn_retro_load_game = (pfn_retro_load_game)dlsym(core_handle, "retro_load_game");
     fn_retro_unload_game = (pfn_retro_unload_game)dlsym(core_handle, "retro_unload_game");
     fn_retro_run = (pfn_retro_run)dlsym(core_handle, "retro_run");
+    fn_retro_get_av_info = (pfn_retro_get_system_av_info)dlsym(core_handle, "retro_get_system_av_info");
 
     if (!fn_retro_init || !fn_retro_load_game || !fn_retro_run) {
         LOGE("Missing core symbols");
@@ -186,14 +240,14 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, j
     if (fn_set_inp) fn_set_inp(cb_input_state);
 
     fn_retro_init();
-    LOGI("Genesis Plus GX core initialized!");
+    LOGI("Genesis Plus GX core initialized with audio!");
     return JNI_TRUE;
 }
 
-JNIEXPORT jboolean JNICALL
+JNIEXPORT jint JNICALL
 Java_com_jamalmods_sor3_GameActivity_nativeLoadRom(JNIEnv* env, jobject thiz, jstring romPath) {
     (void)thiz;
-    if (!fn_retro_load_game) return JNI_FALSE;
+    if (!fn_retro_load_game) return 0;
     const char* path = env->GetStringUTFChars(romPath, nullptr);
     retro_game_info info{};
     info.path = path;
@@ -203,8 +257,18 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadRom(JNIEnv* env, jobject thiz, js
 
     g_game_loaded = fn_retro_load_game(&info);
     env->ReleaseStringUTFChars(romPath, path);
-    LOGI("ROM load result: %d", g_game_loaded ? 1 : 0);
-    return g_game_loaded ? JNI_TRUE : JNI_FALSE;
+    if (!g_game_loaded) return 0;
+
+    int sampleRate = 44100;
+    if (fn_retro_get_av_info) {
+        retro_system_av_info av{};
+        fn_retro_get_av_info(&av);
+        if (av.timing.sample_rate > 8000.0) {
+            sampleRate = static_cast<int>(av.timing.sample_rate);
+        }
+    }
+    LOGI("ROM loaded! Sample rate: %d", sampleRate);
+    return sampleRate;
 }
 
 JNIEXPORT void JNICALL
@@ -236,7 +300,7 @@ Java_com_jamalmods_sor3_GameActivity_nativeSetInput(JNIEnv* env, jobject thiz, j
 
 JNIEXPORT void JNICALL
 Java_com_jamalmods_sor3_GameActivity_nativeRelease(JNIEnv* env, jobject thiz) {
-    (void)env; (void)thiz;
+    (void)thiz;
     std::lock_guard<std::mutex> lock(g_window_mutex);
     if (g_window) {
         ANativeWindow_release(g_window);
@@ -248,6 +312,10 @@ Java_com_jamalmods_sor3_GameActivity_nativeRelease(JNIEnv* env, jobject thiz) {
         dlclose(core_handle);
         core_handle = nullptr;
         g_game_loaded = false;
+    }
+    if (g_activity_obj) {
+        env->DeleteGlobalRef(g_activity_obj);
+        g_activity_obj = nullptr;
     }
 }
 

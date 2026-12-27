@@ -1,6 +1,9 @@
 package com.jamalmods.sor3
 
 import android.annotation.SuppressLint
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.Surface
@@ -21,7 +24,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
     private external fun nativeLoadCore(corePath: String, filesDir: String): Boolean
-    private external fun nativeLoadRom(romPath: String): Boolean
+    private external fun nativeLoadRom(romPath: String): Int
     private external fun nativeRunFrame()
     private external fun nativeSetSurface(surface: Surface?)
     private external fun nativeSetInput(mask: Int)
@@ -31,6 +34,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     @Volatile
     private var isRunning = false
     private var inputMask = 0
+    private var audioTrack: AudioTrack? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,9 +67,48 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
         val romFile = copyRomIfNeeded()
         val corePath = "${applicationInfo.nativeLibraryDir}/libgenesis_plus_gx.so"
-        if (!nativeLoadCore(corePath, filesDir.absolutePath) || !nativeLoadRom(romFile.absolutePath)) {
-            Toast.makeText(this, "تعذر تشغيل النواة أو الروم", Toast.LENGTH_LONG).show()
+        if (!nativeLoadCore(corePath, filesDir.absolutePath)) {
+            Toast.makeText(this, "تعذر تشغيل النواة", Toast.LENGTH_LONG).show()
+            return
         }
+
+        val sampleRate = nativeLoadRom(romFile.absolutePath)
+        if (sampleRate <= 0) {
+            Toast.makeText(this, "تعذر تشغيل الروم", Toast.LENGTH_LONG).show()
+            return
+        }
+        initAudio(sampleRate)
+    }
+
+    private fun initAudio(sampleRate: Int) {
+        val minBuf = AudioTrack.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_STEREO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+        audioTrack = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .build()
+            )
+            .setBufferSizeInBytes(minBuf * 2)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+        audioTrack?.play()
+    }
+
+    // دالة تُستدعى مباشرة من C++ لإرسال الصوت
+    fun writeAudio(samples: ShortArray, count: Int) {
+        audioTrack?.write(samples, 0, count)
     }
 
     private fun copyRomIfNeeded(): File {
@@ -129,6 +172,9 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     override fun onDestroy() {
         isRunning = false
         gameThread?.join(500)
+        audioTrack?.stop()
+        audioTrack?.release()
+        audioTrack = null
         nativeRelease()
         super.onDestroy()
     }
