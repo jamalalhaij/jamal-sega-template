@@ -1,5 +1,6 @@
 package com.jamalmods.sor3
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.Toast
@@ -20,27 +21,27 @@ class MainActivity : AppCompatActivity() {
         val btnExit = findViewById<Button>(R.id.btnExit)
 
         btnResume.setOnClickListener {
-            Toast.makeText(this, "استئناف اللعب...", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, GameActivity::class.java))
         }
 
         btnNewGame.setOnClickListener {
-            Toast.makeText(this, "بدء لعبة جديدة: Streets of Rage 3", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, GameActivity::class.java))
         }
 
         btnStages.setOnClickListener {
-            Toast.makeText(this, "فتح قائمة المراحل...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "الخطوة القادمة: شاشة اختيار المراحل", Toast.LENGTH_SHORT).show()
         }
 
         btnCharacters.setOnClickListener {
-            Toast.makeText(this, "فتح قائمة الشخصيات...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "الخطوة القادمة: شاشة اختيار الشخصيات", Toast.LENGTH_SHORT).show()
         }
 
         btnCheats.setOnClickListener {
-            Toast.makeText(this, "فتح أكواد الغش...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "الخطوة القادمة: أكواد الغش", Toast.LENGTH_SHORT).show()
         }
 
         btnSave.setOnClickListener {
-            Toast.makeText(this, "فتح خانات الحفظ...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "الخطوة القادمة: خانات الحفظ", Toast.LENGTH_SHORT).show()
         }
 
         btnExit.setOnClickListener {

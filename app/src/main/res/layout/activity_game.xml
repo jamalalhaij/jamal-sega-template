@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <!-- شاشة عرض اللعبة -->
+    <SurfaceView
+        android:id="@+id/gameSurface"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center" />
+
+    <!-- أزرار التحكم: الأسهم على اليسار -->
+    <RelativeLayout
+        android:layout_width="160dp"
+        android:layout_height="160dp"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="16dp">
+
+        <Button
+            android:id="@+id/btnUp"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_centerHorizontal="true"
+            android:layout_alignParentTop="true"
+            android:text="▲"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#80333333" />
+
+        <Button
+            android:id="@+id/btnDown"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_centerHorizontal="true"
+            android:layout_alignParentBottom="true"
+            android:text="▼"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#80333333" />
+
+        <Button
+            android:id="@+id/btnLeft"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_centerVertical="true"
+            android:layout_alignParentStart="true"
+            android:text="◀"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#80333333" />
+
+        <Button
+            android:id="@+id/btnRight"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_centerVertical="true"
+            android:layout_alignParentEnd="true"
+            android:text="▶"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#80333333" />
+    </RelativeLayout>
+
+    <!-- أزرار الأكشن على اليمين (A, B, C) -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnA"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="8dp"
+            android:text="A"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#80B71C1C" />
+
+        <Button
+            android:id="@+id/btnB"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="8dp"
+            android:text="B"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#801B5E20" />
+
+        <Button
+            android:id="@+id/btnC"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:text="C"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#800D47A1" />
+    </LinearLayout>
+
+    <!-- زر Start وزر الرجوع للقائمة -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="12dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnStart"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:text="START"
+            android:textSize="11sp"
+            android:textColor="#000000"
+            android:backgroundTint="#CCF5C518" />
+
+        <Button
+            android:id="@+id/btnMenu"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:text="القائمة"
+            android:textSize="11sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#80333333" />
+    </LinearLayout>
+</FrameLayout>
