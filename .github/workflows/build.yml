@@ -18,6 +18,30 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r26d
+
+      - name: Build Genesis Plus GX Core (arm64-v8a & armeabi-v7a)
+        env:
+          NDK: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          git clone --depth 1 https://github.com/libretro/Genesis-Plus-GX.git genplus-src
+          cd genplus-src
+          mkdir -p ../app/src/main/jniLibs/arm64-v8a
+          mkdir -p ../app/src/main/jniLibs/armeabi-v7a
+
+          # Build for arm64-v8a (Modern/Strong devices)
+          make -f Makefile.libretro platform=android-arm64 NDK="$NDK" -j$(nproc)
+          cp genesis_plus_gx_libretro_android.so ../app/src/main/jniLibs/arm64-v8a/libgenesis_plus_gx.so
+          make -f Makefile.libretro clean
+
+          # Build for armeabi-v7a (Older/Weak devices)
+          make -f Makefile.libretro platform=android-armv7 NDK="$NDK" -j$(nproc)
+          cp genesis_plus_gx_libretro_android.so ../app/src/main/jniLibs/armeabi-v7a/libgenesis_plus_gx.so
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
