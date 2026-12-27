@@ -1,0 +1,254 @@
+#include <jni.h>
+#include <dlfcn.h>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
+#include <android/log.h>
+#include <cstring>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstdarg>
+#include <mutex>
+
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "JamalSega", __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "JamalSega", __VA_ARGS__)
+
+// Libretro definitions
+enum {
+    RETRO_ENVIRONMENT_SET_PIXEL_FORMAT = 10,
+    RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY = 9,
+    RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY = 31,
+    RETRO_ENVIRONMENT_GET_CAN_DUPE = 3,
+    RETRO_PIXEL_FORMAT_0RGB1555 = 0,
+    RETRO_PIXEL_FORMAT_XRGB8888 = 1,
+    RETRO_PIXEL_FORMAT_RGB565 = 2
+};
+
+struct retro_game_info {
+    const char* path;
+    const void* data;
+    size_t size;
+    const char* meta;
+};
+
+typedef void (*retro_environment_t)(unsigned cmd, void* data);
+typedef bool (*retro_environment_cb_t)(unsigned cmd, void* data);
+typedef void (*retro_video_refresh_t)(const void* data, unsigned width, unsigned height, size_t pitch);
+typedef void (*retro_audio_sample_t)(int16_t left, int16_t right);
+typedef size_t (*retro_audio_sample_batch_t)(const int16_t* data, size_t frames);
+typedef void (*retro_input_poll_t)(void);
+typedef int16_t (*retro_input_state_t)(unsigned port, unsigned device, unsigned index, unsigned id);
+
+typedef void (*pfn_retro_set_environment)(retro_environment_cb_t);
+typedef void (*pfn_retro_set_video_refresh)(retro_video_refresh_t);
+typedef void (*pfn_retro_set_audio_sample)(retro_audio_sample_t);
+typedef void (*pfn_retro_set_audio_sample_batch)(retro_audio_sample_batch_t);
+typedef void (*pfn_retro_set_input_poll)(retro_input_poll_t);
+typedef void (*pfn_retro_set_input_state)(retro_input_state_t);
+typedef void (*pfn_retro_init)(void);
+typedef void (*pfn_retro_deinit)(void);
+typedef bool (*pfn_retro_load_game)(const retro_game_info* game);
+typedef void (*pfn_retro_unload_game)(void);
+typedef void (*pfn_retro_run)(void);
+
+static void* core_handle = nullptr;
+static ANativeWindow* g_window = nullptr;
+static std::mutex g_window_mutex;
+static uint32_t g_input_mask = 0;
+static int g_pixel_format = RETRO_PIXEL_FORMAT_RGB565;
+static char g_dir_path[512] = {0};
+static bool g_game_loaded = false;
+
+static pfn_retro_init fn_retro_init = nullptr;
+static pfn_retro_deinit fn_retro_deinit = nullptr;
+static pfn_retro_load_game fn_retro_load_game = nullptr;
+static pfn_retro_unload_game fn_retro_unload_game = nullptr;
+static pfn_retro_run fn_retro_run = nullptr;
+
+static bool cb_environment(unsigned cmd, void* data) {
+    switch (cmd) {
+        case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
+            if (data) {
+                g_pixel_format = *reinterpret_cast<int*>(data);
+                return true;
+            }
+            return false;
+        case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+        case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
+            if (data) {
+                *reinterpret_cast<const char**>(data) = g_dir_path;
+                return true;
+            }
+            return false;
+        case RETRO_ENVIRONMENT_GET_CAN_DUPE:
+            if (data) {
+                *reinterpret_cast<bool*>(data) = true;
+                return true;
+            }
+            return false;
+        default:
+            return false;
+    }
+}
+
+static void cb_video_refresh(const void* data, unsigned width, unsigned height, size_t pitch) {
+    if (!data || width == 0 || height == 0) return;
+
+    std::lock_guard<std::mutex> lock(g_window_mutex);
+    if (!g_window) return;
+
+    ANativeWindow_setBuffersGeometry(g_window, width, height, WINDOW_FORMAT_RGB_565);
+    ANativeWindow_Buffer buffer;
+    if (ANativeWindow_lock(g_window, &buffer, nullptr) != 0) return;
+
+    uint16_t* dst = reinterpret_cast<uint16_t*>(buffer.bits);
+    if (g_pixel_format == RETRO_PIXEL_FORMAT_RGB565) {
+        const uint8_t* src = reinterpret_cast<const uint8_t*>(data);
+        for (unsigned y = 0; y < height; ++y) {
+            memcpy(dst + y * buffer.stride, src + y * pitch, width * 2);
+        }
+    } else if (g_pixel_format == RETRO_PIXEL_FORMAT_XRGB8888) {
+        const uint8_t* src = reinterpret_cast<const uint8_t*>(data);
+        for (unsigned y = 0; y < height; ++y) {
+            const uint32_t* src_row = reinterpret_cast<const uint32_t*>(src + y * pitch);
+            uint16_t* dst_row = dst + y * buffer.stride;
+            for (unsigned x = 0; x < width; ++x) {
+                uint32_t p = src_row[x];
+                uint16_t r = (p >> 19) & 0x1F;
+                uint16_t g = (p >> 10) & 0x3F;
+                uint16_t b = (p >> 3) & 0x1F;
+                dst_row[x] = (r << 11) | (g << 5) | b;
+            }
+        }
+    }
+    ANativeWindow_unlockAndPost(g_window);
+}
+
+static void cb_audio_sample(int16_t left, int16_t right) { (void)left; (void)right; }
+static size_t cb_audio_sample_batch(const int16_t* data, size_t frames) { (void)data; return frames; }
+static void cb_input_poll(void) {}
+
+static int16_t cb_input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
+    (void)device; (void)index;
+    if (port != 0 || id >= 16) return 0;
+    return (g_input_mask & (1u << id)) ? 1 : 0;
+}
+
+extern "C" {
+
+JNIEXPORT jboolean JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, jstring corePath, jstring filesDir) {
+    (void)thiz;
+    const char* path = env->GetStringUTFChars(corePath, nullptr);
+    const char* dir = env->GetStringUTFChars(filesDir, nullptr);
+    strncpy(g_dir_path, dir, sizeof(g_dir_path) - 1);
+
+    if (core_handle) {
+        if (g_game_loaded && fn_retro_unload_game) fn_retro_unload_game();
+        if (fn_retro_deinit) fn_retro_deinit();
+        dlclose(core_handle);
+        core_handle = nullptr;
+        g_game_loaded = false;
+    }
+
+    core_handle = dlopen(path, RTLD_LAZY);
+    env->ReleaseStringUTFChars(corePath, path);
+    env->ReleaseStringUTFChars(filesDir, dir);
+
+    if (!core_handle) {
+        LOGE("Failed to load core: %s", dlerror());
+        return JNI_FALSE;
+    }
+
+    auto fn_set_env = (pfn_retro_set_environment)dlsym(core_handle, "retro_set_environment");
+    auto fn_set_vid = (pfn_retro_set_video_refresh)dlsym(core_handle, "retro_set_video_refresh");
+    auto fn_set_aud = (pfn_retro_set_audio_sample)dlsym(core_handle, "retro_set_audio_sample");
+    auto fn_set_aud_b = (pfn_retro_set_audio_sample_batch)dlsym(core_handle, "retro_set_audio_sample_batch");
+    auto fn_set_poll = (pfn_retro_set_input_poll)dlsym(core_handle, "retro_set_input_poll");
+    auto fn_set_inp = (pfn_retro_set_input_state)dlsym(core_handle, "retro_set_input_state");
+
+    fn_retro_init = (pfn_retro_init)dlsym(core_handle, "retro_init");
+    fn_retro_deinit = (pfn_retro_deinit)dlsym(core_handle, "retro_deinit");
+    fn_retro_load_game = (pfn_retro_load_game)dlsym(core_handle, "retro_load_game");
+    fn_retro_unload_game = (pfn_retro_unload_game)dlsym(core_handle, "retro_unload_game");
+    fn_retro_run = (pfn_retro_run)dlsym(core_handle, "retro_run");
+
+    if (!fn_retro_init || !fn_retro_load_game || !fn_retro_run) {
+        LOGE("Missing core symbols");
+        return JNI_FALSE;
+    }
+
+    if (fn_set_env) fn_set_env(cb_environment);
+    if (fn_set_vid) fn_set_vid(cb_video_refresh);
+    if (fn_set_aud) fn_set_aud(cb_audio_sample);
+    if (fn_set_aud_b) fn_set_aud_b(cb_audio_sample_batch);
+    if (fn_set_poll) fn_set_poll(cb_input_poll);
+    if (fn_set_inp) fn_set_inp(cb_input_state);
+
+    fn_retro_init();
+    LOGI("Genesis Plus GX core initialized!");
+    return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeLoadRom(JNIEnv* env, jobject thiz, jstring romPath) {
+    (void)thiz;
+    if (!fn_retro_load_game) return JNI_FALSE;
+    const char* path = env->GetStringUTFChars(romPath, nullptr);
+    retro_game_info info{};
+    info.path = path;
+    info.data = nullptr;
+    info.size = 0;
+    info.meta = nullptr;
+
+    g_game_loaded = fn_retro_load_game(&info);
+    env->ReleaseStringUTFChars(romPath, path);
+    LOGI("ROM load result: %d", g_game_loaded ? 1 : 0);
+    return g_game_loaded ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeRunFrame(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    if (g_game_loaded && fn_retro_run) {
+        fn_retro_run();
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeSetSurface(JNIEnv* env, jobject thiz, jobject surface) {
+    (void)thiz;
+    std::lock_guard<std::mutex> lock(g_window_mutex);
+    if (g_window) {
+        ANativeWindow_release(g_window);
+        g_window = nullptr;
+    }
+    if (surface != nullptr) {
+        g_window = ANativeWindow_fromSurface(env, surface);
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeSetInput(JNIEnv* env, jobject thiz, jint mask) {
+    (void)env; (void)thiz;
+    g_input_mask = static_cast<uint32_t>(mask);
+}
+
+JNIEXPORT void JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeRelease(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    std::lock_guard<std::mutex> lock(g_window_mutex);
+    if (g_window) {
+        ANativeWindow_release(g_window);
+        g_window = nullptr;
+    }
+    if (core_handle) {
+        if (g_game_loaded && fn_retro_unload_game) fn_retro_unload_game();
+        if (fn_retro_deinit) fn_retro_deinit();
+        dlclose(core_handle);
+        core_handle = nullptr;
+        g_game_loaded = false;
+    }
+}
+
+}
