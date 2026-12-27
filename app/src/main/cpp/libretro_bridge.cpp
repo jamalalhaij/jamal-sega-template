@@ -151,7 +151,7 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, j
         g_game_loaded = false;
     }
 
-    core_handle = dlopen(path, RTLD_LAZY);
+    core_handle = dlopen("libgenesis_plus_gx.so", RTLD_LAZY);
     env->ReleaseStringUTFChars(corePath, path);
     env->ReleaseStringUTFChars(filesDir, dir);
 

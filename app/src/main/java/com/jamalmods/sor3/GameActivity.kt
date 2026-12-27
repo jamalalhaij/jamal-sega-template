@@ -16,7 +16,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     companion object {
         init {
-            System.loadLibrary("libretro_bridge")
+            System.loadLibrary("retro_bridge")
         }
     }
 
