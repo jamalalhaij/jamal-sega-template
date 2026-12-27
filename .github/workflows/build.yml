@@ -1,4 +1,4 @@
-name: Build SOR3 APK
+name: Build Sega Template APK
 
 on:
   push:
@@ -29,5 +29,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Jamal-SOR3-APK
+          name: Jamal-Sega-Template-APK
           path: app/build/outputs/apk/debug/app-debug.apk
