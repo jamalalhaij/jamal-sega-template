@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:background="#0D0E15"
+    android:padding="20dp"
+    android:weightSum="2">
+
+    <!-- الجهة اليسرى: صورة غلاف اللعبة -->
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:paddingEnd="16dp">
+
+        <ImageView
+            android:id="@+id/imgCover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:src="@drawable/cover"
+            android:contentDescription="Streets of Rage 3" />
+    </FrameLayout>
+
+    <!-- الجهة اليمنى: العنوان والأزرار -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="STREETS OF RAGE 3"
+            android:textColor="#F5C518"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="JAMAL MODS EDITION"
+            android:textColor="#AAAAAA"
+            android:textSize="12sp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="16dp" />
+
+        <Button
+            android:id="@+id/btnResume"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="استئناف اللعب"
+            android:textColor="#000000"
+            android:backgroundTint="#F5C518"
+            android:layout_marginBottom="6dp" />
+
+        <Button
+            android:id="@+id/btnNewGame"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="لعبة جديدة"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#2B2E40"
+            android:layout_marginBottom="6dp" />
+
+        <Button
+            android:id="@+id/btnStages"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="المراحل"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#2B2E40"
+            android:layout_marginBottom="6dp" />
+
+        <Button
+            android:id="@+id/btnCharacters"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="الشخصيات"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#2B2E40"
+            android:layout_marginBottom="6dp" />
+
+        <Button
+            android:id="@+id/btnCheats"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="أكواد الغش"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#2B2E40"
+            android:layout_marginBottom="6dp" />
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="الحفظ"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#2B2E40"
+            android:layout_marginBottom="6dp" />
+
+        <Button
+            android:id="@+id/btnExit"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="خروج"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#8B1E1E" />
+
+    </LinearLayout>
+</LinearLayout>
