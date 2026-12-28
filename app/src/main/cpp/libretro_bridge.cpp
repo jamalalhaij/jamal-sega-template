@@ -62,6 +62,10 @@ typedef bool (*pfn_retro_load_game)(const retro_game_info* game);
 typedef void (*pfn_retro_unload_game)(void);
 typedef void (*pfn_retro_run)(void);
 typedef void (*pfn_retro_cheat_set)(unsigned index, bool enabled, const char* code);
+typedef void (*pfn_retro_cheat_reset)(void);
+typedef size_t (*pfn_retro_serialize_size)(void);
+typedef bool (*pfn_retro_serialize)(void* data, size_t size);
+typedef bool (*pfn_retro_unserialize)(const void* data, size_t size);
 typedef void (*pfn_retro_get_system_av_info)(retro_system_av_info* info);
 
 static void* core_handle = nullptr;
@@ -82,6 +86,10 @@ static pfn_retro_load_game fn_retro_load_game = nullptr;
 static pfn_retro_unload_game fn_retro_unload_game = nullptr;
 static pfn_retro_run fn_retro_run = nullptr;
 static pfn_retro_cheat_set fn_retro_cheat_set = nullptr;
+static pfn_retro_cheat_reset fn_retro_cheat_reset = nullptr;
+static pfn_retro_serialize_size fn_retro_serialize_size = nullptr;
+static pfn_retro_serialize fn_retro_serialize = nullptr;
+static pfn_retro_unserialize fn_retro_unserialize = nullptr;
 static pfn_retro_get_system_av_info fn_retro_get_av_info = nullptr;
 
 jint JNI_OnLoad(JavaVM* vm, void* reserved) {
@@ -181,6 +189,67 @@ static int16_t cb_input_state(unsigned port, unsigned device, unsigned index, un
 extern "C" {
 
 JNIEXPORT void JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeResetCheats(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    if (fn_retro_cheat_reset) fn_retro_cheat_reset();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeSaveState(JNIEnv* env, jobject thiz, jstring pathStr) {
+    (void)thiz;
+    if (!g_game_loaded || !fn_retro_serialize_size || !fn_retro_serialize) return JNI_FALSE;
+    size_t sz = fn_retro_serialize_size();
+    if (sz == 0) return JNI_FALSE;
+    void* buf = malloc(sz);
+    if (!buf) return JNI_FALSE;
+    bool ok = fn_retro_serialize(buf, sz);
+    if (ok) {
+        const char* p = env->GetStringUTFChars(pathStr, nullptr);
+        FILE* f = fopen(p, "wb");
+        if (f) {
+            fwrite(buf, 1, sz, f);
+            fclose(f);
+        } else {
+            ok = false;
+        }
+        env->ReleaseStringUTFChars(pathStr, p);
+    }
+    free(buf);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeLoadState(JNIEnv* env, jobject thiz, jstring pathStr) {
+    (void)thiz;
+    if (!g_game_loaded || !fn_retro_unserialize) return JNI_FALSE;
+    const char* p = env->GetStringUTFChars(pathStr, nullptr);
+    FILE* f = fopen(p, "rb");
+    env->ReleaseStringUTFChars(pathStr, p);
+    if (!f) return JNI_FALSE;
+    fseek(f, 0, SEEK_END);
+    long sz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (sz <= 0) {
+        fclose(f);
+        return JNI_FALSE;
+    }
+    void* buf = malloc(static_cast<size_t>(sz));
+    if (!buf) {
+        fclose(f);
+        return JNI_FALSE;
+    }
+    size_t readBytes = fread(buf, 1, static_cast<size_t>(sz), f);
+    fclose(f);
+    bool ok = false;
+    if (readBytes == static_cast<size_t>(sz)) {
+        ok = fn_retro_unserialize(buf, static_cast<size_t>(sz));
+    }
+    free(buf);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+
+JNIEXPORT void JNICALL
 Java_com_jamalmods_sor3_GameActivity_nativeSetCheat(JNIEnv* env, jobject thiz, jint index, jboolean enabled, jstring codeStr) {
     (void)thiz;
     if (!fn_retro_cheat_set) return;
@@ -236,6 +305,10 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, j
     fn_retro_unload_game = (pfn_retro_unload_game)dlsym(core_handle, "retro_unload_game");
     fn_retro_run = (pfn_retro_run)dlsym(core_handle, "retro_run");
     fn_retro_cheat_set = (pfn_retro_cheat_set)dlsym(core_handle, "retro_cheat_set");
+    fn_retro_cheat_reset = (pfn_retro_cheat_reset)dlsym(core_handle, "retro_cheat_reset");
+    fn_retro_serialize_size = (pfn_retro_serialize_size)dlsym(core_handle, "retro_serialize_size");
+    fn_retro_serialize = (pfn_retro_serialize)dlsym(core_handle, "retro_serialize");
+    fn_retro_unserialize = (pfn_retro_unserialize)dlsym(core_handle, "retro_unserialize");
     fn_retro_get_av_info = (pfn_retro_get_system_av_info)dlsym(core_handle, "retro_get_system_av_info");
 
     if (!fn_retro_init || !fn_retro_load_game || !fn_retro_run) {

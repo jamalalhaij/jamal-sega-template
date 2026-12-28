@@ -48,6 +48,9 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativeSetSurface(surface: Surface?)
     private external fun nativeSetInput(mask: Int)
     private external fun nativeSetCheat(index: Int, enabled: Boolean, code: String)
+    private external fun nativeResetCheats()
+    private external fun nativeSaveState(path: String): Boolean
+    private external fun nativeLoadState(path: String): Boolean
     private external fun nativeRelease()
 
     private var gameThread: Thread? = null
@@ -96,7 +99,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         btnCheat.visibility = if (cheatsList.isNotEmpty()) View.VISIBLE else View.GONE
         btnCheat.setOnClickListener { showCheatsDialog() }
 
-        findViewById<Button>(R.id.btnMenu).setOnClickListener { finish() }
+        findViewById<Button>(R.id.btnMenu).setOnClickListener { showQuickMenu() }
 
         val romFile = copyRomIfNeeded()
         val corePath = "${applicationInfo.nativeLibraryDir}/libgenesis_plus_gx.so"
@@ -129,6 +132,39 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                 }
             }
         } catch (_: Exception) {}
+    }
+
+
+    private fun showQuickMenu() {
+        isPaused = true
+        val statePath = File(filesDir, "slot1.state").absolutePath
+        val items = arrayOf("حفظ اللعبة (Save State)", "استئناف الحفظ (Load State)", "أكواد الغش", "إيقاف جميع أكواد الغش", "العودة للقائمة الرئيسية")
+        AlertDialog.Builder(this)
+            .setTitle("القائمة السريعة")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> {
+                        val ok = nativeSaveState(statePath)
+                        Toast.makeText(this, if (ok) "تم الحفظ في الخانة 1" else "فشل الحفظ", Toast.LENGTH_SHORT).show()
+                        isPaused = false
+                    }
+                    1 -> {
+                        val ok = nativeLoadState(statePath)
+                        Toast.makeText(this, if (ok) "تم تحميل الخانة 1" else "لا يوجد حفظ سابق", Toast.LENGTH_SHORT).show()
+                        isPaused = false
+                    }
+                    2 -> showCheatsDialog()
+                    3 -> {
+                        cheatsList.forEach { it.enabled = false }
+                        nativeResetCheats()
+                        Toast.makeText(this, "تم إيقاف جميع أكواد الغش", Toast.LENGTH_SHORT).show()
+                        isPaused = false
+                    }
+                    4 -> finish()
+                }
+            }
+            .setOnCancelListener { isPaused = false }
+            .show()
     }
 
     private fun showCheatsDialog() {
