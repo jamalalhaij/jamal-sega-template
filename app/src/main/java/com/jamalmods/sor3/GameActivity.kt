@@ -49,7 +49,6 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativeSetInput(mask: Int)
     private external fun nativeSetCheat(index: Int, enabled: Boolean, code: String)
     private external fun nativeResetCheats()
-                        nativeClearRamFreezes()
     private external fun nativeWriteRam(offset: Int, value: Int, isWord: Boolean): Boolean
     private external fun nativeReadRamByte(offset: Int): Int
     private external fun nativeSetRamFreeze(slot: Int, active: Boolean, offset: Int, value: Int, isWord: Boolean)
