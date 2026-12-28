@@ -69,6 +69,15 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private data class CheatItem(val name: String, val code: String, var enabled: Boolean = false)
     private val cheatsList = mutableListOf<CheatItem>()
     private var pendingPreEnabled: BooleanArray? = null
+    private var pendingStateAsset: String? = null
+    private var frameCounter = 0
+    @Volatile
+    private var pendingCheatSync = false
+
+    // متغيرات فاحص الذاكرة (GameGuardian مدمج)
+    private var ramSnapshot1: ByteArray? = null
+    private var lastHealthValue = 104
+    private var pendingPreEnabled: BooleanArray? = null
     private var frameCounter = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -144,10 +153,56 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
 
+
+    private fun captureRamSnapshot(): ByteArray? {
+        val ramSize = 65536 // 64KB System RAM for Genesis
+        val arr = ByteArray(ramSize)
+        for (i in 0 until ramSize) {
+            val b = nativeReadRamByte(i)
+            if (b < 0) return null
+            arr[i] = b.toByte()
+        }
+        return arr
+    }
+
+    private fun searchRamForHealth() {
+        if (ramSnapshot1 == null) {
+            ramSnapshot1 = captureRamSnapshot()
+            Toast.makeText(this, "تم تسجيل لقطة 1 (الدم كامل). دع العدو يضربك ثم اضغط مجدداً!", Toast.LENGTH_LONG).show()
+        } else {
+            val snap2 = captureRamSnapshot()
+            if (snap2 == null) {
+                Toast.makeText(this, "فشل في قراءة الذاكرة", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val snap1 = ramSnapshot1!!
+            val foundOffsets = mutableListOf<Int>()
+            // نبحث عن بايت نقص بمقدار ضربة (بين 2 و 40) في نطاق الـ RAM
+            for (i in 0x0000 until 65535) {
+                val v1 = snap1[i].toInt() and 0xFF
+                val v2 = snap2[i].toInt() and 0xFF
+                if (v1 in 50..110 && v2 in 20..105 && v1 > v2) {
+                    foundOffsets.add(i)
+                }
+            }
+            ramSnapshot1 = null // ريست
+            if (foundOffsets.isNotEmpty()) {
+                val hexList = foundOffsets.take(5).map { String.format("0x%04X", it) }.joinToString(", ")
+                AlertDialog.Builder(this)
+                    .setTitle("تم العثور على عنوان الدم!")
+                    .setMessage("العناوين المحتملة للدم (الأول هو الأرجح):\n$hexList\n\nالعنوان الحقيقي للحيوات غالباً قبله أو بعده بـ 4-10 بايت.")
+                    .setPositiveButton("حسناً", null)
+                    .show()
+            } else {
+                Toast.makeText(this, "لم يتم رصد تغير دقيق، كرر المحاولة", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun showQuickMenu() {
         isPaused = true
         val statePath = File(filesDir, "slot1.state").absolutePath
-        val items = arrayOf("حفظ اللعبة (Save State)", "استئناف الحفظ (Load State)", "أكواد الغش", "إيقاف جميع أكواد الغش", "العودة للقائمة الرئيسية")
+        val items = arrayOf("حفظ اللعبة (Save State)", "استئناف الحفظ (Load State)", "أكواد الغش", "إيقاف جميع أكواد الغش", "فحص عنوان الدم (RAM Search)", "العودة للقائمة الرئيسية")
         AlertDialog.Builder(this)
             .setTitle("القائمة السريعة")
             .setItems(items) { _, which ->
@@ -170,7 +225,11 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                         Toast.makeText(this, "تم إيقاف جميع أكواد الغش", Toast.LENGTH_SHORT).show()
                         isPaused = false
                     }
-                    4 -> finish()
+                    4 -> {
+                        searchRamForHealth()
+                        isPaused = false
+                    }
+                    5 -> finish()
                 }
             }
             .setOnCancelListener { isPaused = false }
