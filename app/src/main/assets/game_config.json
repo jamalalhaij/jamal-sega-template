@@ -1,0 +1,37 @@
+{
+  "title": "Streets of Rage 3",
+  "show_cheats": true,
+  "show_stages": true,
+  "show_characters": true,
+  "show_bosses": false,
+  "cheats": [
+    {
+      "name": "حياة لا تنتهي (Infinite Lives)",
+      "code": "FF1B-CA9W"
+    },
+    {
+      "name": "طاقة/دم لا ينتهي (Infinite Health)",
+      "code": "FF19-CA9N"
+    },
+    {
+      "name": "وقت لا ينتهي (Infinite Time)",
+      "code": "AKCA-AA4C"
+    },
+    {
+      "name": "قوة خاصة جاهزة دائماً (Special Always Ready)",
+      "code": "A08T-AA4E"
+    },
+    {
+      "name": "فتح الكنغر (Unlock Roo)",
+      "code": "AJBA-AA6W"
+    },
+    {
+      "name": "اللعب بشيفا - اللاعب 1 (Play as Shiva P1)",
+      "code": "RYAA-A6V4"
+    },
+    {
+      "name": "تسريع الحركة (Faster Walking)",
+      "code": "BM5A-AA38"
+    }
+  ]
+}

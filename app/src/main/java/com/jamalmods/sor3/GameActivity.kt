@@ -69,10 +69,9 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         val surfaceView = findViewById<SurfaceView>(R.id.gameSurface)
         surfaceView.holder.addCallback(this)
 
-        // قراءة أكواد الغش من game_config.json
         loadCheatsFromConfig()
 
-        // تعطيل ابتلاع اللمس على أزرار الأسهم الداخلية حتى يعمل السحب والاتجاهات فوراً
+        // تفعيل السحب الحر على الأسهم
         listOf(R.id.btnUp, R.id.btnDown, R.id.btnLeft, R.id.btnRight).forEach { id ->
             findViewById<View>(id).apply {
                 isClickable = false
@@ -82,26 +81,22 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         }
         setupDpadSlide(findViewById(R.id.dpadContainer))
 
-        // أزرار سيجا 6-button (A, B, C, X, Y, Z)
+        // أزرار سيجا 6-button
         setupButton(R.id.btnB, MASK_B)
         setupButton(R.id.btnA, MASK_A)
         setupButton(R.id.btnC, MASK_C)
         setupButton(R.id.btnX, MASK_X)
         setupButton(R.id.btnY, MASK_Y)
         setupButton(R.id.btnZ, MASK_Z)
-
-        // MODE و START
         setupButton(R.id.btnMode, MASK_MODE)
         setupButton(R.id.btnStart, MASK_START)
 
-        // زر الغش
+        // زر الغش (ظاهر دائماً إذا وجدت أكواد في game_config.json)
         val btnCheat = findViewById<Button>(R.id.btnCheat)
         btnCheat.visibility = if (cheatsList.isNotEmpty()) View.VISIBLE else View.GONE
         btnCheat.setOnClickListener { showCheatsDialog() }
 
-        findViewById<Button>(R.id.btnMenu).setOnClickListener {
-            finish()
-        }
+        findViewById<Button>(R.id.btnMenu).setOnClickListener { finish() }
 
         val romFile = copyRomIfNeeded()
         val corePath = "${applicationInfo.nativeLibraryDir}/libgenesis_plus_gx.so"
@@ -119,6 +114,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
     private fun loadCheatsFromConfig() {
+        cheatsList.clear()
         try {
             val jsonStr = assets.open("game_config.json").bufferedReader().use { it.readText() }
             val cfg = JSONObject(jsonStr)
@@ -158,12 +154,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         AlertDialog.Builder(this)
             .setTitle("أكواد الغش")
             .setView(container)
-            .setPositiveButton("متابعة اللعب") { dialog, _ ->
-                dialog.dismiss()
-            }
-            .setOnDismissListener {
-                isPaused = false
-            }
+            .setPositiveButton("متابعة اللعب") { dialog, _ -> dialog.dismiss() }
+            .setOnDismissListener { isPaused = false }
             .show()
     }
 

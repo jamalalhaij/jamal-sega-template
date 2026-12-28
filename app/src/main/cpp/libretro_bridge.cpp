@@ -72,7 +72,6 @@ static int g_pixel_format = RETRO_PIXEL_FORMAT_RGB565;
 static char g_dir_path[512] = {0};
 static bool g_game_loaded = false;
 
-// مراجع الصوت عبر JNI
 static JavaVM* g_jvm = nullptr;
 static jobject g_activity_obj = nullptr;
 static jmethodID g_write_audio_mid = nullptr;
@@ -190,7 +189,6 @@ Java_com_jamalmods_sor3_GameActivity_nativeSetCheat(JNIEnv* env, jobject thiz, j
     env->ReleaseStringUTFChars(codeStr, c);
 }
 
-
 JNIEXPORT jboolean JNICALL
 Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, jstring corePath, jstring filesDir) {
     const char* path = env->GetStringUTFChars(corePath, nullptr);
@@ -253,7 +251,6 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, j
     if (fn_set_inp) fn_set_inp(cb_input_state);
 
     fn_retro_init();
-    LOGI("Genesis Plus GX core initialized with audio!");
     return JNI_TRUE;
 }
 
@@ -280,7 +277,6 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadRom(JNIEnv* env, jobject thiz, js
             sampleRate = static_cast<int>(av.timing.sample_rate);
         }
     }
-    LOGI("ROM loaded! Sample rate: %d", sampleRate);
     return sampleRate;
 }
 
