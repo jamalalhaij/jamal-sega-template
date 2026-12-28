@@ -78,20 +78,27 @@
   ],
   "cheats": [
     {
-      "name": "حياة لا تنتهي - P1 (Infinite Lives)",
-      "code": "ALRA-CA6N"
+      "name": "حيوات لا تنتهي (Infinite Lives)",
+      "code": "FFDF1C:0009"
     },
     {
-      "name": "طاقة لا تنتهي - P1 (Infinite Health)",
-      "code": "AKKA-CA3W"
+      "name": "طاقة لا نهائية (Infinite Health)",
+      "code": "FFDF22:0068"
+    },
+    {
+      "name": "قوة خاصة جاهزة (Max Special)",
+      "code": "FFDF26:0000"
     },
     {
       "name": "وقت لا ينتهي (Infinite Time)",
-      "code": "AKCA-AA4C"
-    },
-    {
-      "name": "ضربة قاضية / قوة خاصة لا تنتهي",
-      "code": "A08T-AA4E"
+      "code": "FFDF00:0063"
     }
-  ]
+  ],
+  "ram_offsets": {
+    "char_id": "0xDF00",
+    "stage_id": "0xDF02",
+    "p1_lives": "0xDF1C",
+    "p1_health": "0xDF22",
+    "p1_special": "0xDF26"
+  }
 }
