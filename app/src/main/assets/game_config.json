@@ -3,26 +3,95 @@
   "show_selector": true,
   "show_cheats": true,
   "characters": [
-    { "id": "axel",  "name": "AXEL",  "state": "" },
-    { "id": "blaze", "name": "BLAZE", "state": "" },
-    { "id": "skate", "name": "SKATE", "state": "" },
-    { "id": "zan",   "name": "ZAN",   "state": "" },
-    { "id": "roo",   "name": "ROO",   "state": "" },
-    { "id": "shiva", "name": "SHIVA", "state": "" },
-    { "id": "ash",   "name": "ASH",   "state": "" }
+    {
+      "id": "axel",
+      "name": "AXEL",
+      "state": ""
+    },
+    {
+      "id": "blaze",
+      "name": "BLAZE",
+      "state": ""
+    },
+    {
+      "id": "skate",
+      "name": "SKATE",
+      "state": ""
+    },
+    {
+      "id": "zan",
+      "name": "ZAN",
+      "state": ""
+    },
+    {
+      "id": "roo",
+      "name": "ROO",
+      "state": ""
+    },
+    {
+      "id": "shiva",
+      "name": "SHIVA",
+      "state": ""
+    },
+    {
+      "id": "ash",
+      "name": "ASH",
+      "state": ""
+    }
   ],
   "stages": [
-    { "id": 1, "name": "المرحلة 1", "state": "" },
-    { "id": 2, "name": "المرحلة 2", "state": "" },
-    { "id": 3, "name": "المرحلة 3", "state": "" },
-    { "id": 4, "name": "المرحلة 4", "state": "" },
-    { "id": 5, "name": "المرحلة 5", "state": "" },
-    { "id": 6, "name": "المرحلة 6", "state": "" },
-    { "id": 7, "name": "المرحلة 7", "state": "" }
+    {
+      "id": 1,
+      "name": "المرحلة 1",
+      "state": ""
+    },
+    {
+      "id": 2,
+      "name": "المرحلة 2",
+      "state": ""
+    },
+    {
+      "id": 3,
+      "name": "المرحلة 3",
+      "state": ""
+    },
+    {
+      "id": 4,
+      "name": "المرحلة 4",
+      "state": ""
+    },
+    {
+      "id": 5,
+      "name": "المرحلة 5",
+      "state": ""
+    },
+    {
+      "id": 6,
+      "name": "المرحلة 6",
+      "state": ""
+    },
+    {
+      "id": 7,
+      "name": "المرحلة 7",
+      "state": ""
+    }
   ],
   "cheats": [
-    { "name": "تسع حيوات / حياة لا تنتهي", "code": "FFDF1C:0009" },
-    { "name": "تجديد الصحة / دم لا ينتهي", "code": "FFDF22:0068" },
-    { "name": "وقت لا ينتهي", "code": "FFDF00:0063" }
+    {
+      "name": "حياة لا تنتهي - P1 (Infinite Lives)",
+      "code": "ALRA-CA6N"
+    },
+    {
+      "name": "طاقة لا تنتهي - P1 (Infinite Health)",
+      "code": "AKKA-CA3W"
+    },
+    {
+      "name": "وقت لا ينتهي (Infinite Time)",
+      "code": "AKCA-AA4C"
+    },
+    {
+      "name": "ضربة قاضية / قوة خاصة لا تنتهي",
+      "code": "A08T-AA4E"
+    }
   ]
 }
