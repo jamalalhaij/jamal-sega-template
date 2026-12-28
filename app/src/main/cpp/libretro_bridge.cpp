@@ -67,6 +67,22 @@ typedef size_t (*pfn_retro_serialize_size)(void);
 typedef bool (*pfn_retro_serialize)(void* data, size_t size);
 typedef bool (*pfn_retro_unserialize)(const void* data, size_t size);
 typedef void (*pfn_retro_get_system_av_info)(retro_system_av_info* info);
+#define RETRO_MEMORY_SYSTEM_RAM 2
+
+struct RamFreezeEntry {
+    bool active;
+    uint32_t offset;
+    uint16_t value;
+    bool isWord;
+};
+
+static constexpr int MAX_RAM_FREEZE = 16;
+static RamFreezeEntry g_ram_freezes[MAX_RAM_FREEZE] = {};
+static std::mutex g_ram_mutex;
+
+typedef void* (*pfn_retro_get_memory_data)(unsigned id);
+typedef size_t (*pfn_retro_get_memory_size)(unsigned id);
+
 
 static void* core_handle = nullptr;
 static ANativeWindow* g_window = nullptr;
@@ -91,6 +107,8 @@ static pfn_retro_serialize_size fn_retro_serialize_size = nullptr;
 static pfn_retro_serialize fn_retro_serialize = nullptr;
 static pfn_retro_unserialize fn_retro_unserialize = nullptr;
 static pfn_retro_get_system_av_info fn_retro_get_av_info = nullptr;
+static pfn_retro_get_memory_data fn_retro_get_memory_data = nullptr;
+static pfn_retro_get_memory_size fn_retro_get_memory_size = nullptr;
 
 jint JNI_OnLoad(JavaVM* vm, void* reserved) {
     (void)reserved;
@@ -187,6 +205,56 @@ static int16_t cb_input_state(unsigned port, unsigned device, unsigned index, un
 }
 
 extern "C" {
+
+JNIEXPORT jboolean JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeWriteRam(JNIEnv* env, jobject thiz, jint offset, jint value, jboolean isWord) {
+    (void)env; (void)thiz;
+    if (!g_game_loaded || !fn_retro_get_memory_data || !fn_retro_get_memory_size) return JNI_FALSE;
+    uint8_t* ram = reinterpret_cast<uint8_t*>(fn_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM));
+    size_t ram_sz = fn_retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+    if (!ram || offset < 0) return JNI_FALSE;
+    uint32_t off = static_cast<uint32_t>(offset);
+    if (isWord == JNI_TRUE && off + 1 < ram_sz) {
+        ram[off] = static_cast<uint8_t>((value >> 8) & 0xFF);
+        ram[off + 1] = static_cast<uint8_t>(value & 0xFF);
+        return JNI_TRUE;
+    } else if (isWord == JNI_FALSE && off < ram_sz) {
+        ram[off] = static_cast<uint8_t>(value & 0xFF);
+        return JNI_TRUE;
+    }
+    return JNI_FALSE;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeReadRamByte(JNIEnv* env, jobject thiz, jint offset) {
+    (void)env; (void)thiz;
+    if (!g_game_loaded || !fn_retro_get_memory_data || !fn_retro_get_memory_size) return -1;
+    uint8_t* ram = reinterpret_cast<uint8_t*>(fn_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM));
+    size_t ram_sz = fn_retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+    if (!ram || offset < 0 || static_cast<size_t>(offset) >= ram_sz) return -1;
+    return static_cast<jint>(ram[offset]);
+}
+
+JNIEXPORT void JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeSetRamFreeze(JNIEnv* env, jobject thiz, jint slot, jboolean active, jint offset, jint value, jboolean isWord) {
+    (void)env; (void)thiz;
+    if (slot < 0 || slot >= MAX_RAM_FREEZE) return;
+    std::lock_guard<std::mutex> lock(g_ram_mutex);
+    g_ram_freezes[slot].active = (active == JNI_TRUE);
+    g_ram_freezes[slot].offset = static_cast<uint32_t>(offset);
+    g_ram_freezes[slot].value = static_cast<uint16_t>(value);
+    g_ram_freezes[slot].isWord = (isWord == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_com_jamalmods_sor3_GameActivity_nativeClearRamFreezes(JNIEnv* env, jobject thiz) {
+    (void)env; (void)thiz;
+    std::lock_guard<std::mutex> lock(g_ram_mutex);
+    for (int i = 0; i < MAX_RAM_FREEZE; ++i) {
+        g_ram_freezes[i].active = false;
+    }
+}
+
 
 JNIEXPORT void JNICALL
 Java_com_jamalmods_sor3_GameActivity_nativeResetCheats(JNIEnv* env, jobject thiz) {
@@ -310,6 +378,8 @@ Java_com_jamalmods_sor3_GameActivity_nativeLoadCore(JNIEnv* env, jobject thiz, j
     fn_retro_serialize = (pfn_retro_serialize)dlsym(core_handle, "retro_serialize");
     fn_retro_unserialize = (pfn_retro_unserialize)dlsym(core_handle, "retro_unserialize");
     fn_retro_get_av_info = (pfn_retro_get_system_av_info)dlsym(core_handle, "retro_get_system_av_info");
+    fn_retro_get_memory_data = (pfn_retro_get_memory_data)dlsym(core_handle, "retro_get_memory_data");
+    fn_retro_get_memory_size = (pfn_retro_get_memory_size)dlsym(core_handle, "retro_get_memory_size");
 
     if (!fn_retro_init || !fn_retro_load_game || !fn_retro_run) {
         LOGE("Missing core symbols");
@@ -358,6 +428,23 @@ Java_com_jamalmods_sor3_GameActivity_nativeRunFrame(JNIEnv* env, jobject thiz) {
     (void)env; (void)thiz;
     if (g_game_loaded && fn_retro_run) {
         fn_retro_run();
+        if (fn_retro_get_memory_data && fn_retro_get_memory_size) {
+            uint8_t* ram = reinterpret_cast<uint8_t*>(fn_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM));
+            size_t ram_sz = fn_retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+            if (ram && ram_sz > 0) {
+                std::lock_guard<std::mutex> lock(g_ram_mutex);
+                for (int i = 0; i < MAX_RAM_FREEZE; ++i) {
+                    if (!g_ram_freezes[i].active) continue;
+                    uint32_t off = g_ram_freezes[i].offset;
+                    if (g_ram_freezes[i].isWord && off + 1 < ram_sz) {
+                        ram[off] = static_cast<uint8_t>((g_ram_freezes[i].value >> 8) & 0xFF);
+                        ram[off + 1] = static_cast<uint8_t>(g_ram_freezes[i].value & 0xFF);
+                    } else if (!g_ram_freezes[i].isWord && off < ram_sz) {
+                        ram[off] = static_cast<uint8_t>(g_ram_freezes[i].value & 0xFF);
+                    }
+                }
+            }
+        }
     }
 }
 

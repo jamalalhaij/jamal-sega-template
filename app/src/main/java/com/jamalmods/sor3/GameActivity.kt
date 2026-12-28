@@ -49,6 +49,11 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativeSetInput(mask: Int)
     private external fun nativeSetCheat(index: Int, enabled: Boolean, code: String)
     private external fun nativeResetCheats()
+                        nativeClearRamFreezes()
+    private external fun nativeWriteRam(offset: Int, value: Int, isWord: Boolean): Boolean
+    private external fun nativeReadRamByte(offset: Int): Int
+    private external fun nativeSetRamFreeze(slot: Int, active: Boolean, offset: Int, value: Int, isWord: Boolean)
+    private external fun nativeClearRamFreezes()
     private external fun nativeSaveState(path: String): Boolean
     private external fun nativeLoadState(path: String): Boolean
     private external fun nativeRelease()
@@ -162,6 +167,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                     3 -> {
                         cheatsList.forEach { it.enabled = false }
                         nativeResetCheats()
+                        nativeClearRamFreezes()
                         Toast.makeText(this, "تم إيقاف جميع أكواد الغش", Toast.LENGTH_SHORT).show()
                         isPaused = false
                     }
@@ -170,6 +176,42 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             }
             .setOnCancelListener { isPaused = false }
             .show()
+    }
+
+
+    private fun applyCheatSmart(index: Int, enabled: Boolean, rawCode: String) {
+        val code = rawCode.trim().uppercase()
+        if (code.contains(":")) {
+            // صيغة Action Replay / RAM مباشرة: FFXXXX:YYYY
+            val parts = code.split(":")
+            if (parts.size == 2) {
+                try {
+                    val addr = parts[0].toLong(16)
+                    val offset = (addr and 0xFFFFL).toInt()
+                    val value = parts[1].toInt(16)
+                    val isWord = parts[1].length > 2
+                    nativeSetRamFreeze(index.coerceIn(0, 15), enabled, offset, value, isWord)
+                    if (enabled) nativeWriteRam(offset, value, isWord)
+                } catch (_: Exception) {}
+            }
+        } else if (code.isNotEmpty()) {
+            // صيغة Game Genie تقليدية
+            nativeSetCheat(index, enabled, code)
+        }
+    }
+
+    // محرك إرسال الحركات المتتابعة (Macros / Combos / Fatalities)
+    private fun playMacro(steps: List<Pair<Int, Int>>) {
+        Thread {
+            for ((mask, frames) in steps) {
+                inputMask = inputMask or mask
+                nativeSetInput(inputMask)
+                Thread.sleep((frames * 16L).coerceAtLeast(16L))
+                inputMask = inputMask and mask.inv()
+                nativeSetInput(inputMask)
+                Thread.sleep(32L)
+            }
+        }.start()
     }
 
     private fun showCheatsDialog() {
