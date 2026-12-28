@@ -64,6 +64,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private data class CheatItem(val name: String, val code: String, var enabled: Boolean = false)
     private val cheatsList = mutableListOf<CheatItem>()
+    private var pendingPreEnabled: BooleanArray? = null
+    private var frameCounter = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,18 +117,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         }
         initAudio(sampleRate)
 
-        // تطبيق أكواد الغش المختارة من شاشة المراحل والشخصيات تلقائياً
-        val preEnabled = intent.getBooleanArrayExtra("cheats_enabled")
-        if (preEnabled != null) {
-            cheatsList.forEachIndexed { idx, item ->
-                if (idx < preEnabled.size && preEnabled[idx]) {
-                    item.enabled = true
-                    if (item.code.isNotEmpty()) {
-                        nativeSetCheat(idx, true, item.code)
-                    }
-                }
-            }
-        }
+        // تأجيل تطبيق أكواد الغش حتى تجتاز اللعبة فحص البداية (Checksum) وتظهر الصورة
+        pendingPreEnabled = intent.getBooleanArrayExtra("cheats_enabled")
     }
 
     private fun loadCheatsFromConfig() {
@@ -321,6 +313,19 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                     val start = System.nanoTime()
                     if (!isPaused) {
                         nativeRunFrame()
+                        frameCounter++
+                        if (frameCounter == 90 && pendingPreEnabled != null) {
+                            val pre = pendingPreEnabled!!
+                            pendingPreEnabled = null
+                            cheatsList.forEachIndexed { idx, item ->
+                                if (idx < pre.size && pre[idx]) {
+                                    item.enabled = true
+                                    if (item.code.isNotEmpty()) {
+                                        nativeSetCheat(idx, true, item.code)
+                                    }
+                                }
+                            }
+                        }
                     }
                     val elapsed = System.nanoTime() - start
                     val sleepMs = (frameTimeNs - elapsed) / 1_000_000L
