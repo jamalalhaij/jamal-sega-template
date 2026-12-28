@@ -114,6 +114,19 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             return
         }
         initAudio(sampleRate)
+
+        // تطبيق أكواد الغش المختارة من شاشة المراحل والشخصيات تلقائياً
+        val preEnabled = intent.getBooleanArrayExtra("cheats_enabled")
+        if (preEnabled != null) {
+            cheatsList.forEachIndexed { idx, item ->
+                if (idx < preEnabled.size && preEnabled[idx]) {
+                    item.enabled = true
+                    if (item.code.isNotEmpty()) {
+                        nativeSetCheat(idx, true, item.code)
+                    }
+                }
+            }
+        }
     }
 
     private fun loadCheatsFromConfig() {

@@ -1,33 +1,28 @@
 {
-  "title": "Streets of Rage 3 (USA)",
+  "title": "Streets of Rage 3",
+  "show_selector": true,
   "show_cheats": true,
-  "show_stages": true,
-  "show_characters": true,
-  "show_bosses": false,
+  "characters": [
+    { "id": "axel",  "name": "AXEL",  "state": "" },
+    { "id": "blaze", "name": "BLAZE", "state": "" },
+    { "id": "skate", "name": "SKATE", "state": "" },
+    { "id": "zan",   "name": "ZAN",   "state": "" },
+    { "id": "roo",   "name": "ROO",   "state": "" },
+    { "id": "shiva", "name": "SHIVA", "state": "" },
+    { "id": "ash",   "name": "ASH",   "state": "" }
+  ],
+  "stages": [
+    { "id": 1, "name": "المرحلة 1", "state": "" },
+    { "id": 2, "name": "المرحلة 2", "state": "" },
+    { "id": 3, "name": "المرحلة 3", "state": "" },
+    { "id": 4, "name": "المرحلة 4", "state": "" },
+    { "id": 5, "name": "المرحلة 5", "state": "" },
+    { "id": 6, "name": "المرحلة 6", "state": "" },
+    { "id": 7, "name": "المرحلة 7", "state": "" }
+  ],
   "cheats": [
-    {
-      "name": "حياة لا تنتهي - P1 (Infinite Lives)",
-      "code": "FFDF1C:0009"
-    },
-    {
-      "name": "طاقة/دم لا ينتهي - P1 (Infinite Health)",
-      "code": "FFDF22:0068"
-    },
-    {
-      "name": "وقت لا ينتهي (Infinite Time)",
-      "code": "FFDF00:0063"
-    },
-    {
-      "name": "فتح الكنغر Roo في قائمة الاختيار (USA)",
-      "code": "FFFF8E:0001"
-    },
-    {
-      "name": "اللعب بشيفا Shiva - اللاعب 1 (USA)",
-      "code": "FFDF0C:0005"
-    },
-    {
-      "name": "اللعب بالكنغر Roo - اللاعب 1 (USA)",
-      "code": "FFDF0C:0004"
-    }
+    { "name": "تسع حيوات / حياة لا تنتهي", "code": "FFDF1C:0009" },
+    { "name": "تجديد الصحة / دم لا ينتهي", "code": "FFDF22:0068" },
+    { "name": "وقت لا ينتهي", "code": "FFDF00:0063" }
   ]
 }
