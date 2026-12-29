@@ -72,6 +72,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private var lastDirBit = 128
     private var isDashing = false // RIGHT default
     private var isEditingLayout = false
+    private val defaultPositions = mutableMapOf<String, Pair<Float, Float>>()
     private var pendingPreEnabled: BooleanArray? = null
     private var pendingStateAsset: String? = null
     private var frameCounter = 0
@@ -277,14 +278,26 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         ).filter { it.second != null }
     }
 
+
+
+
+
+
+
+
+
+
     private fun loadSavedButtonPositions() {
         val prefs = getSharedPreferences("jamal_btn_layout", MODE_PRIVATE)
         val dm = resources.displayMetrics
         val maxW = dm.widthPixels.toFloat()
         val maxH = dm.heightPixels.toFloat()
         for ((key, view) in getMovableButtons()) {
-            if (prefs.contains("${key}_x") && prefs.contains("${key}_y")) {
-                view?.post {
+            view?.post {
+                if (!defaultPositions.containsKey(key)) {
+                    defaultPositions[key] = Pair(view.x, view.y)
+                }
+                if (prefs.contains("${key}_x") && prefs.contains("${key}_y")) {
                     val savedX = prefs.getFloat("${key}_x", view.x)
                     val savedY = prefs.getFloat("${key}_y", view.y)
                     view.x = savedX.coerceIn(0f, (maxW - view.width).coerceAtLeast(0f))
@@ -310,8 +323,14 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private fun resetButtonPositions() {
         getSharedPreferences("jamal_btn_layout", MODE_PRIVATE).edit().clear().apply()
-        Toast.makeText(this, "تمت إعادة جميع الأزرار لأماكنها الافتراضية!", Toast.LENGTH_SHORT).show()
-        recreate()
+        for ((key, view) in getMovableButtons()) {
+            val def = defaultPositions[key]
+            if (view != null && def != null) {
+                view.x = def.first
+                view.y = def.second
+            }
+        }
+        Toast.makeText(this, "تمت إعادة الأزرار لمكانها الافتراضي بدون إعادة اللعبة!", Toast.LENGTH_SHORT).show()
     }
 
     private fun toggleLayoutEditMode() {
@@ -321,7 +340,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             isPaused = true
             btnEdit?.text = "حفظ الأماكن ✓"
             btnEdit?.setBackgroundColor(0xCCD32F2F.toInt())
-            Toast.makeText(this, "اسحب أي زر بإصبعك ثم اضغط (حفظ الأماكن ✓)", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "حرّك أي زر لأي مكان في الشاشة ثم اضغط (حفظ الأماكن ✓)", Toast.LENGTH_SHORT).show()
             val dm = resources.displayMetrics
             val maxW = dm.widthPixels.toFloat()
             val maxH = dm.heightPixels.toFloat()
@@ -350,7 +369,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             saveButtonPositions()
             btnEdit?.text = "ضبط الأزرار"
             btnEdit?.setBackgroundColor(0x880B1020.toInt())
-            recreate()
+            isPaused = false
+            Toast.makeText(this, "تم حفظ الأماكن! تابع اللعب الآن.", Toast.LENGTH_SHORT).show()
         }
     }
 

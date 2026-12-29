@@ -67,56 +67,6 @@
             android:clickable="false"
             android:focusable="false" />
 
-
-    <Button
-        android:id="@+id/btnDash"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:text="🏃"
-        android:textSize="22sp"
-        android:textColor="#FFFFFF"
-        android:background="@drawable/bg_dash_btn"
-        android:layout_toStartOf="@id/btnA"
-        android:layout_alignTop="@id/btnA"
-        android:layout_marginEnd="14dp"
-        android:alpha="0.88" />
-
-    <LinearLayout
-        android:id="@+id/layoutEditorBar"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:layout_alignParentTop="true"
-        android:layout_alignParentStart="true"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp">
-
-        <Button
-            android:id="@+id/btnEditLayout"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:text="ضبط الأزرار"
-            android:textSize="11sp"
-            android:textColor="#FFFFFF"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:background="#880B1020"
-            android:alpha="0.88" />
-
-        <Button
-            android:id="@+id/btnResetLayout"
-            android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:layout_marginTop="4dp"
-            android:text="إعادة الافتراضي"
-            android:textSize="10sp"
-            android:textColor="#FFCDD2"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:background="#88B71C1C"
-            android:alpha="0.85" />
-    </LinearLayout>
-
 </RelativeLayout>
 
     <!-- أزرار الأكشن على اليمين (X, Y, Z فوق A, B, C) -->
@@ -241,4 +191,57 @@
             android:textColor="#FFFFFF"
             android:backgroundTint="#80333333" />
     </LinearLayout>
+
+    <Button
+        android:id="@+id/btnDash"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:text="🏃"
+        android:textSize="22sp"
+        android:textColor="#FFFFFF"
+        android:background="@drawable/bg_dash_btn"
+        android:layout_gravity="bottom|end"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentEnd="true"
+        android:layout_marginEnd="200dp"
+        android:layout_marginBottom="20dp"
+        android:alpha="0.88" />
+
+    <LinearLayout
+        android:id="@+id/layoutEditorBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_gravity="top|start"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentStart="true"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="10dp">
+
+        <Button
+            android:id="@+id/btnEditLayout"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="ضبط الأزرار"
+            android:textSize="11sp"
+            android:textColor="#FFFFFF"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:background="#880B1020"
+            android:alpha="0.90" />
+
+        <Button
+            android:id="@+id/btnResetLayout"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginTop="4dp"
+            android:text="إعادة الافتراضي"
+            android:textSize="10sp"
+            android:textColor="#FFCDD2"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:background="#88B71C1C"
+            android:alpha="0.88" />
+    </LinearLayout>
+
 </FrameLayout>
