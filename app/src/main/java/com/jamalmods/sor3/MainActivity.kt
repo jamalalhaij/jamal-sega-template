@@ -26,7 +26,7 @@ class MainActivity : AppCompatActivity() {
         val btnExit = findViewById<Button>(R.id.btnExit)
 
         btnResume.setOnClickListener {
-            startActivity(Intent(this, SelectorActivity::class.java))
+            startActivity(Intent(this, GameActivity::class.java))
         }
 
         btnNewGame.setOnClickListener {
