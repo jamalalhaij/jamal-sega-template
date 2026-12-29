@@ -200,7 +200,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private fun showQuickMenu() {
         isPaused = true
         val statePath = File(filesDir, "slot1.state").absolutePath
-        val items = arrayOf("حفظ اللعبة (Save State)", "استئناف الحفظ (Load State)", "أكواد الغش", "إيقاف جميع أكواد الغش", "فحص عنوان الدم (RAM Search)", "العودة للقائمة الرئيسية")
+        val items = arrayOf("حفظ اللعبة (Save State)", "استئناف الحفظ (Load State)", "أكواد الغش والشخصيات", "إيقاف جميع أكواد الغش", "العودة للقائمة الرئيسية")
         AlertDialog.Builder(this)
             .setTitle("القائمة السريعة")
             .setItems(items) { _, which ->
@@ -223,11 +223,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                         Toast.makeText(this, "تم إيقاف جميع أكواد الغش", Toast.LENGTH_SHORT).show()
                         isPaused = false
                     }
-                    4 -> {
-                        searchRamForHealth()
-                        isPaused = false
-                    }
-                    5 -> finish()
+                    4 -> finish()
                 }
             }
             .setOnCancelListener { isPaused = false }
