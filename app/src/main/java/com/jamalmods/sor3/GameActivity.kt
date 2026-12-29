@@ -11,6 +11,7 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
@@ -97,6 +98,16 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
         findViewById<Button>(R.id.btnResetLayout)?.setOnClickListener { resetButtonPositions() }
         loadSavedButtonPositions()
+
+        findViewById<View>(R.id.btnStart)?.setOnTouchListener { _, event ->
+            if (isEditingLayout) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { inputMask = inputMask or 8; nativeSetInput(inputMask); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { inputMask = inputMask and 8.inv(); nativeSetInput(inputMask); true }
+                else -> false
+            }
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500)
         findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
             if (isEditingLayout) return@setOnTouchListener false
             when (event.action) {
@@ -107,6 +118,16 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         }
         findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
         loadSavedButtonPositions()
+
+        findViewById<View>(R.id.btnStart)?.setOnTouchListener { _, event ->
+            if (isEditingLayout) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { inputMask = inputMask or 8; nativeSetInput(inputMask); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { inputMask = inputMask and 8.inv(); nativeSetInput(inputMask); true }
+                else -> false
+            }
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500)
 
         val surfaceView = findViewById<SurfaceView>(R.id.gameSurface)
         surfaceView.holder.addCallback(this)
@@ -264,6 +285,16 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         isDashing = false
     }
 
+
+    private fun unclipParents(view: View?) {
+        var p = view?.parent
+        while (p is ViewGroup) {
+            p.clipChildren = false
+            p.clipToPadding = false
+            p = p.parent
+        }
+    }
+
     private fun getMovableButtons(): List<Pair<String, View?>> {
         return listOf(
             "btnA" to findViewById<View>(R.id.btnA),
@@ -287,21 +318,30 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
 
 
-    private fun loadSavedButtonPositions() {
+    private fun loadSavedButtonPositions()
+
+        findViewById<View>(R.id.btnStart)?.setOnTouchListener { _, event ->
+            if (isEditingLayout) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { inputMask = inputMask or 8; nativeSetInput(inputMask); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { inputMask = inputMask and 8.inv(); nativeSetInput(inputMask); true }
+                else -> false
+            }
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500) {
         val prefs = getSharedPreferences("jamal_btn_layout", MODE_PRIVATE)
         val dm = resources.displayMetrics
         val maxW = dm.widthPixels.toFloat()
         val maxH = dm.heightPixels.toFloat()
         for ((key, view) in getMovableButtons()) {
+            unclipParents(view)
             view?.post {
                 if (!defaultPositions.containsKey(key)) {
                     defaultPositions[key] = Pair(view.x, view.y)
                 }
-                if (prefs.contains("${key}_x") && prefs.contains("${key}_y")) {
-                    val savedX = prefs.getFloat("${key}_x", view.x)
-                    val savedY = prefs.getFloat("${key}_y", view.y)
-                    view.x = savedX.coerceIn(0f, (maxW - view.width).coerceAtLeast(0f))
-                    view.y = savedY.coerceIn(0f, (maxH - view.height).coerceAtLeast(0f))
+                if (prefs.contains("${key}_tx") && prefs.contains("${key}_ty")) {
+                    view.translationX = prefs.getFloat("${key}_tx", 0f)
+                    view.translationY = prefs.getFloat("${key}_ty", 0f)
                 }
             }
         }
@@ -313,9 +353,10 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         val maxW = dm.widthPixels.toFloat()
         val maxH = dm.heightPixels.toFloat()
         for ((key, view) in getMovableButtons()) {
+            unclipParents(view)
             if (view != null) {
-                editor.putFloat("${key}_x", view.x.coerceIn(0f, (maxW - view.width).coerceAtLeast(0f)))
-                editor.putFloat("${key}_y", view.y.coerceIn(0f, (maxH - view.height).coerceAtLeast(0f)))
+                editor.putFloat("${key}_tx", view.translationX)
+                editor.putFloat("${key}_ty", view.translationY)
             }
         }
         editor.apply()
@@ -324,10 +365,11 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private fun resetButtonPositions() {
         getSharedPreferences("jamal_btn_layout", MODE_PRIVATE).edit().clear().apply()
         for ((key, view) in getMovableButtons()) {
+            unclipParents(view)
             val def = defaultPositions[key]
             if (view != null && def != null) {
-                view.x = def.first
-                view.y = def.second
+                view.translationX = 0f
+                view.translationY = 0f
             }
         }
         Toast.makeText(this, "تمت إعادة الأزرار لمكانها الافتراضي بدون إعادة اللعبة!", Toast.LENGTH_SHORT).show()
@@ -351,13 +393,13 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                     if (!isEditingLayout) return@setOnTouchListener false
                     when (event.action) {
                         MotionEvent.ACTION_DOWN -> {
-                            dX = v.x - event.rawX
-                            dY = v.y - event.rawY
+                            dX = event.rawX
+                            dY = event.rawY
                             true
                         }
                         MotionEvent.ACTION_MOVE -> {
-                            v.x = (event.rawX + dX).coerceIn(0f, (maxW - v.width).coerceAtLeast(0f))
-                            v.y = (event.rawY + dY).coerceIn(0f, (maxH - v.height).coerceAtLeast(0f))
+                            val p = v.parent as? ViewGroup; p?.clipChildren = false; p?.clipToPadding = false; v.translationX += (event.rawX - dX); v.translationY += (event.rawY - dY); dX = event.rawX; dY = event.rawY
+                            /* handled above */
                             true
                         }
                         else -> true
@@ -371,6 +413,17 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             btnEdit?.setBackgroundColor(0x880B1020.toInt())
             isPaused = false
             Toast.makeText(this, "تم حفظ الأماكن! تابع اللعب الآن.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+
+    private fun applySavedCheatsOnStart() {
+        val prefs = getSharedPreferences("jamal_saved_cheats", MODE_PRIVATE)
+        cheatsList.forEachIndexed { idx, cheat ->
+            if (prefs.getBoolean("cheat_$idx", false)) {
+                cheat.enabled = true
+                applyCheatSmart(idx, true, cheat.code)
+            }
         }
     }
 
