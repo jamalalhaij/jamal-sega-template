@@ -14,6 +14,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -68,7 +69,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private data class CheatItem(val name: String, val code: String, var enabled: Boolean = false)
     private val cheatsList = mutableListOf<CheatItem>()
-    private var lastDirBit = 128 // RIGHT default
+    private var lastDirBit = 128
+    private var isDashing = false // RIGHT default
     private var isEditingLayout = false
     private var pendingPreEnabled: BooleanArray? = null
     private var pendingStateAsset: String? = null
@@ -83,6 +85,17 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game)
+        findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
+            if (isEditingLayout) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { startDashHold(); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { stopDashHold(); true }
+                else -> false
+            }
+        }
+        findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
+        findViewById<Button>(R.id.btnResetLayout)?.setOnClickListener { resetButtonPositions() }
+        loadSavedButtonPositions()
         findViewById<Button>(R.id.btnDash)?.setOnClickListener { triggerDash() }
         findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
         loadSavedButtonPositions()
@@ -203,23 +216,44 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
 
-    private fun triggerDash() {
+
+
+
+
+
+
+
+
+
+
+
+    private fun startDashHold() {
+        if (isDashing) return
+        isDashing = true
         val dir = lastDirBit
         Thread {
             try {
                 inputMask = inputMask or dir
                 nativeSetInput(inputMask)
-                Thread.sleep(60)
+                Thread.sleep(55)
                 inputMask = inputMask and dir.inv()
                 nativeSetInput(inputMask)
-                Thread.sleep(50)
+                Thread.sleep(45)
                 inputMask = inputMask or dir
                 nativeSetInput(inputMask)
-                Thread.sleep(450)
+                while (isDashing) {
+                    Thread.sleep(20)
+                }
                 inputMask = inputMask and dir.inv()
                 nativeSetInput(inputMask)
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+                isDashing = false
+            }
         }.start()
+    }
+
+    private fun stopDashHold() {
+        isDashing = false
     }
 
     private fun getMovableButtons(): List<Pair<String, View?>> {
@@ -238,11 +272,16 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private fun loadSavedButtonPositions() {
         val prefs = getSharedPreferences("jamal_btn_layout", MODE_PRIVATE)
+        val dm = resources.displayMetrics
+        val maxW = dm.widthPixels.toFloat()
+        val maxH = dm.heightPixels.toFloat()
         for ((key, view) in getMovableButtons()) {
             if (prefs.contains("${key}_x") && prefs.contains("${key}_y")) {
                 view?.post {
-                    view.x = prefs.getFloat("${key}_x", view.x)
-                    view.y = prefs.getFloat("${key}_y", view.y)
+                    val savedX = prefs.getFloat("${key}_x", view.x)
+                    val savedY = prefs.getFloat("${key}_y", view.y)
+                    view.x = savedX.coerceIn(0f, (maxW - view.width).coerceAtLeast(0f))
+                    view.y = savedY.coerceIn(0f, (maxH - view.height).coerceAtLeast(0f))
                 }
             }
         }
@@ -250,13 +289,22 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private fun saveButtonPositions() {
         val editor = getSharedPreferences("jamal_btn_layout", MODE_PRIVATE).edit()
+        val dm = resources.displayMetrics
+        val maxW = dm.widthPixels.toFloat()
+        val maxH = dm.heightPixels.toFloat()
         for ((key, view) in getMovableButtons()) {
             if (view != null) {
-                editor.putFloat("${key}_x", view.x)
-                editor.putFloat("${key}_y", view.y)
+                editor.putFloat("${key}_x", view.x.coerceIn(0f, (maxW - view.width).coerceAtLeast(0f)))
+                editor.putFloat("${key}_y", view.y.coerceIn(0f, (maxH - view.height).coerceAtLeast(0f)))
             }
         }
         editor.apply()
+    }
+
+    private fun resetButtonPositions() {
+        getSharedPreferences("jamal_btn_layout", MODE_PRIVATE).edit().clear().apply()
+        Toast.makeText(this, "تمت إعادة جميع الأزرار لأماكنها الافتراضية!", Toast.LENGTH_SHORT).show()
+        recreate()
     }
 
     private fun toggleLayoutEditMode() {
@@ -266,8 +314,10 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             isPaused = true
             btnEdit?.text = "حفظ الأماكن ✓"
             btnEdit?.setBackgroundColor(0xCCD32F2F.toInt())
-            Toast.makeText(this, "اسحب أي زر بإصبعك للمكان المناسب ثم اضغط (حفظ الأماكن)", Toast.LENGTH_LONG).show()
-
+            Toast.makeText(this, "اسحب أي زر بإصبعك ثم اضغط (حفظ الأماكن ✓)", Toast.LENGTH_LONG).show()
+            val dm = resources.displayMetrics
+            val maxW = dm.widthPixels.toFloat()
+            val maxH = dm.heightPixels.toFloat()
             for ((_, view) in getMovableButtons()) {
                 var dX = 0f
                 var dY = 0f
@@ -280,8 +330,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                             true
                         }
                         MotionEvent.ACTION_MOVE -> {
-                            v.x = event.rawX + dX
-                            v.y = event.rawY + dY
+                            v.x = (event.rawX + dX).coerceIn(0f, (maxW - v.width).coerceAtLeast(0f))
+                            v.y = (event.rawY + dY).coerceIn(0f, (maxH - v.height).coerceAtLeast(0f))
                             true
                         }
                         else -> true
@@ -292,7 +342,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             isEditingLayout = false
             saveButtonPositions()
             btnEdit?.text = "ضبط الأزرار"
-            btnEdit?.setBackgroundColor(0x660B1020.toInt())
+            btnEdit?.setBackgroundColor(0x880B1020.toInt())
             recreate()
         }
     }
@@ -367,29 +417,31 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
     private fun showCheatsDialog() {
-        isPaused = true
+        val prefs = getSharedPreferences("jamal_saved_cheats", MODE_PRIVATE)
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
+            setPadding(36, 20, 36, 20)
         }
-        cheatsList.forEachIndexed { index, item ->
+        cheatsList.forEachIndexed { idx, cheat ->
             val cb = CheckBox(this).apply {
-                text = item.name
-                isChecked = item.enabled
-                textSize = 16f
+                text = cheat.name
+                textSize = 15f
+                setTextColor(0xFFFFFFFF.toInt())
+                isChecked = cheat.enabled || prefs.getBoolean("cheat_$idx", false)
+                setPadding(12, 14, 12, 14)
                 setOnCheckedChangeListener { _, checked ->
-                    item.enabled = checked
-                    if (item.code.isNotEmpty()) {
-                        nativeSetCheat(index, checked, item.code)
-                    }
+                    cheat.enabled = checked
+                    prefs.edit().putBoolean("cheat_$idx", checked).apply()
+                    applyCheatSmart(idx, checked, cheat.code)
                 }
             }
             container.addView(cb)
         }
+        val scroll = ScrollView(this).apply { addView(container) }
         AlertDialog.Builder(this)
-            .setTitle("أكواد الغش")
-            .setView(container)
-            .setPositiveButton("متابعة اللعب") { dialog, _ -> dialog.dismiss() }
+            .setTitle("أكواد الغش والشخصيات (${cheatsList.size})")
+            .setView(scroll)
+            .setPositiveButton("متابعة اللعب") { _, _ -> isPaused = false }
             .setOnDismissListener { isPaused = false }
             .show()
     }

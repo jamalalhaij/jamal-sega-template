@@ -1,6 +1,11 @@
 package com.jamalmods.sor3
 
 import android.content.Intent
+import android.app.AlertDialog
+import android.widget.CheckBox
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import org.json.JSONObject
 import android.os.Bundle
 import android.widget.Button
 import android.widget.Toast
@@ -37,7 +42,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnCheats.setOnClickListener {
-            Toast.makeText(this, "الخطوة القادمة: أكواد الغش", Toast.LENGTH_SHORT).show()
+            showMainCheatsDialog()
         }
 
         btnSave.setOnClickListener {
@@ -46,6 +51,40 @@ class MainActivity : AppCompatActivity() {
 
         btnExit.setOnClickListener {
             finishAffinity()
+        }
+    }
+
+    private fun showMainCheatsDialog() {
+        try {
+            val raw = assets.open("game_config.json").bufferedReader().use { it.readText() }
+            val arr = JSONObject(raw).getJSONArray("cheats")
+            val prefs = getSharedPreferences("jamal_saved_cheats", MODE_PRIVATE)
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(36, 20, 36, 20)
+            }
+            for (i in 0 until arr.length()) {
+                val name = arr.getJSONObject(i).getString("name")
+                val cb = CheckBox(this).apply {
+                    text = name
+                    textSize = 15f
+                    setTextColor(0xFFFFFFFF.toInt())
+                    isChecked = prefs.getBoolean("cheat_$i", false)
+                    setPadding(12, 14, 12, 14)
+                    setOnCheckedChangeListener { _, checked ->
+                        prefs.edit().putBoolean("cheat_$i", checked).apply()
+                    }
+                }
+                container.addView(cb)
+            }
+            val scroll = ScrollView(this).apply { addView(container) }
+            AlertDialog.Builder(this)
+                .setTitle("تفعيل أكواد الغش والشخصيات (${arr.length()})")
+                .setView(scroll)
+                .setPositiveButton("حفظ", null)
+                .show()
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "تعذر قراءة الأكواد", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 }

@@ -36,7 +36,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="STREETS OF RAGE 3"
-            android:textColor="#F5C518"
+            android:textColor="#D32F2F"
             android:textSize="22sp"
             android:textStyle="bold"
             android:layout_gravity="center_horizontal"
@@ -57,7 +57,7 @@
             android:layout_height="40dp"
             android:text="استئناف اللعب"
             android:textColor="#000000"
-            android:backgroundTint="#F5C518"
+            android:backgroundTint="#D32F2F"
             android:layout_marginBottom="6dp" />
 
         <Button
