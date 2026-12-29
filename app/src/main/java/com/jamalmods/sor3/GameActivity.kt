@@ -41,7 +41,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         private const val MASK_X = 1 shl 9
         private const val MASK_Y = 1 shl 10
         private const val MASK_Z = 1 shl 11
-        private const val DPAD_ALL_MASK = MASK_UP or MASK_DOWN or MASK_LEFT.also { lastDirBit = MASK_LEFT } or MASK_RIGHT.also { lastDirBit = MASK_RIGHT }
+        private const val DPAD_ALL_MASK = MASK_UP or MASK_DOWN or MASK_LEFT or MASK_RIGHT
     }
 
     private external fun nativeLoadCore(corePath: String, filesDir: String): Boolean
