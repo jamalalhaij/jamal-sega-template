@@ -98,16 +98,16 @@
       "code": "FFF616:0080"
     },
     {
+      "name": "العب بـ Ash",
+      "code": "FFDF0C:0000"
+    },
+    {
       "name": "العب بـ Shiva",
       "code": "FFDF0C:0002"
     },
     {
       "name": "العب بـ Roo (الكنغر)",
       "code": "FFDF0C:000C"
-    },
-    {
-      "name": "العب بـ Ash",
-      "code": "FFDF0C:0000"
     },
     {
       "name": "فتح Roo في شاشة الاختيار",
@@ -118,8 +118,6 @@
     "char_id": "0xDF0C",
     "p1_lives": "0xDF8A",
     "p1_health": "0xDF6C",
-    "p1_special": "0xF616",
-    "stage_select": "0xF525",
-    "nine_lives": "0xFF22"
+    "p1_special": "0xF616"
   }
 }

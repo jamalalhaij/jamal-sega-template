@@ -68,6 +68,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private data class CheatItem(val name: String, val code: String, var enabled: Boolean = false)
     private val cheatsList = mutableListOf<CheatItem>()
+    private var lastDirBit = 128 // RIGHT default
+    private var isEditingLayout = false
     private var pendingPreEnabled: BooleanArray? = null
     private var pendingStateAsset: String? = null
     private var frameCounter = 0
@@ -81,6 +83,9 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game)
+        findViewById<Button>(R.id.btnDash)?.setOnClickListener { triggerDash() }
+        findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
+        loadSavedButtonPositions()
 
         val surfaceView = findViewById<SurfaceView>(R.id.gameSurface)
         surfaceView.holder.addCallback(this)
@@ -194,6 +199,101 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             } else {
                 Toast.makeText(this, "لم يتم رصد تغير دقيق، كرر المحاولة", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+
+    private fun triggerDash() {
+        val dir = lastDirBit
+        Thread {
+            try {
+                inputMask = inputMask or dir
+                nativeSetInput(inputMask)
+                Thread.sleep(60)
+                inputMask = inputMask and dir.inv()
+                nativeSetInput(inputMask)
+                Thread.sleep(50)
+                inputMask = inputMask or dir
+                nativeSetInput(inputMask)
+                Thread.sleep(450)
+                inputMask = inputMask and dir.inv()
+                nativeSetInput(inputMask)
+            } catch (_: Exception) {}
+        }.start()
+    }
+
+    private fun getMovableButtons(): List<Pair<String, View?>> {
+        return listOf(
+            "btnA" to findViewById<View>(R.id.btnA),
+            "btnB" to findViewById<View>(R.id.btnB),
+            "btnC" to findViewById<View>(R.id.btnC),
+            "btnX" to findViewById<View>(R.id.btnX),
+            "btnY" to findViewById<View>(R.id.btnY),
+            "btnZ" to findViewById<View>(R.id.btnZ),
+            "btnStart" to findViewById<View>(R.id.btnStart),
+            "btnMode" to findViewById<View>(R.id.btnMode),
+            "btnDash" to findViewById<View>(R.id.btnDash)
+        ).filter { it.second != null }
+    }
+
+    private fun loadSavedButtonPositions() {
+        val prefs = getSharedPreferences("jamal_btn_layout", MODE_PRIVATE)
+        for ((key, view) in getMovableButtons()) {
+            if (prefs.contains("${key}_x") && prefs.contains("${key}_y")) {
+                view?.post {
+                    view.x = prefs.getFloat("${key}_x", view.x)
+                    view.y = prefs.getFloat("${key}_y", view.y)
+                }
+            }
+        }
+    }
+
+    private fun saveButtonPositions() {
+        val editor = getSharedPreferences("jamal_btn_layout", MODE_PRIVATE).edit()
+        for ((key, view) in getMovableButtons()) {
+            if (view != null) {
+                editor.putFloat("${key}_x", view.x)
+                editor.putFloat("${key}_y", view.y)
+            }
+        }
+        editor.apply()
+    }
+
+    private fun toggleLayoutEditMode() {
+        val btnEdit = findViewById<Button>(R.id.btnEditLayout)
+        if (!isEditingLayout) {
+            isEditingLayout = true
+            isPaused = true
+            btnEdit?.text = "حفظ الأماكن ✓"
+            btnEdit?.setBackgroundColor(0xCCD32F2F.toInt())
+            Toast.makeText(this, "اسحب أي زر بإصبعك للمكان المناسب ثم اضغط (حفظ الأماكن)", Toast.LENGTH_LONG).show()
+
+            for ((_, view) in getMovableButtons()) {
+                var dX = 0f
+                var dY = 0f
+                view?.setOnTouchListener { v, event ->
+                    if (!isEditingLayout) return@setOnTouchListener false
+                    when (event.action) {
+                        MotionEvent.ACTION_DOWN -> {
+                            dX = v.x - event.rawX
+                            dY = v.y - event.rawY
+                            true
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            v.x = event.rawX + dX
+                            v.y = event.rawY + dY
+                            true
+                        }
+                        else -> true
+                    }
+                }
+            }
+        } else {
+            isEditingLayout = false
+            saveButtonPositions()
+            btnEdit?.text = "ضبط الأزرار"
+            btnEdit?.setBackgroundColor(0x660B1020.toInt())
+            recreate()
         }
     }
 
