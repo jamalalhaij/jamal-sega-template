@@ -78,31 +78,68 @@
   ],
   "cheats": [
     {
-      "name": "تجربة دم 1 (0x9FC8)",
-      "code": "FF9FC8:0068"
+      "name": "طاقة لا نهائية (AR)",
+      "code": "FFDF6C:0034"
     },
     {
-      "name": "تجربة دم 2 (0x9FC9)",
-      "code": "FF9FC9:0068"
+      "name": "الأعداء لا يضرونك (AR)",
+      "code": "FFDF5C:0006"
     },
     {
-      "name": "تجربة دم 3 (0xA0DD)",
-      "code": "FFA0DD:0068"
+      "name": "حيوات لا تنتهي (AR)",
+      "code": "FFDF8A:0009"
     },
     {
-      "name": "تجربة دم 4 (0xA180)",
-      "code": "FFA180:0068"
+      "name": "استمرار لا نهائي (AR)",
+      "code": "FFDFA0:000A"
     },
     {
-      "name": "تجربة دم 5 (0xA181)",
-      "code": "FFA181:0068"
+      "name": "قوة خاصة لا تنتهي (AR)",
+      "code": "FFF616:0080"
+    },
+    {
+      "name": "فتح خيار 9 حيوات في الإعدادات (AR)",
+      "code": "FFFF22:0001"
+    },
+    {
+      "name": "فتح اختيار المراحل في الإعدادات (AR)",
+      "code": "FFF525:0001"
+    },
+    {
+      "name": "فتح Roo في شاشة الاختيار (AR)",
+      "code": "FF88EF:0001"
+    },
+    {
+      "name": "العب بـ Shiva (AR)",
+      "code": "FFDF0C:0002"
+    },
+    {
+      "name": "العب بـ Roo الكنغر (AR)",
+      "code": "FFDF0C:000C"
+    },
+    {
+      "name": "العب بـ Ash (AR)",
+      "code": "FFDF0C:0000"
+    },
+    {
+      "name": "حيوات لا تنتهي (GG)",
+      "code": "AXEA-AA4J"
+    },
+    {
+      "name": "مناعة (GG)",
+      "code": "AV9A-AN7J"
+    },
+    {
+      "name": "ضربة خاصة بدون نقص دم (GG)",
+      "code": "CREA-AAP2"
     }
   ],
   "ram_offsets": {
-    "char_id": "0xDF00",
-    "stage_id": "0xDF02",
-    "p1_lives": "0xDF1C",
-    "p1_health": "0xDF22",
-    "p1_special": "0xDF26"
+    "char_id": "0xDF0C",
+    "p1_lives": "0xDF8A",
+    "p1_health": "0xDF6C",
+    "p1_special": "0xF616",
+    "stage_select": "0xF525",
+    "nine_lives": "0xFF22"
   }
 }
