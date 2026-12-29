@@ -355,24 +355,33 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             isPaused = true
             btnEdit?.text = "حفظ الأماكن ✓"
             btnEdit?.setBackgroundColor(0xCCD32F2F.toInt())
-            Toast.makeText(this, "حرّك أي زر لأي مكان في الشاشة ثم اضغط (حفظ الأماكن ✓)", Toast.LENGTH_SHORT).show()
-            val dm = resources.displayMetrics
-            val maxW = dm.widthPixels.toFloat()
-            val maxH = dm.heightPixels.toFloat()
+            Toast.makeText(this, "اسحب أي زر لأي مكان في الشاشة، ثم اضغط (حفظ الأماكن ✓)", Toast.LENGTH_SHORT).show()
+
             for ((_, view) in getMovableButtons()) {
-                var dX = 0f
-                var dY = 0f
+                unclipParents(view)
+                view?.bringToFront()
+                var lastX = 0f
+                var lastY = 0f
                 view?.setOnTouchListener { v, event ->
                     if (!isEditingLayout) return@setOnTouchListener false
-                    when (event.action) {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    when (event.actionMasked) {
                         MotionEvent.ACTION_DOWN -> {
-                            dX = event.rawX
-                            dY = event.rawY
+                            lastX = event.rawX
+                            lastY = event.rawY
+                            v.bringToFront()
                             true
                         }
                         MotionEvent.ACTION_MOVE -> {
-                            val p = v.parent as? ViewGroup; p?.clipChildren = false; p?.clipToPadding = false; v.translationX += (event.rawX - dX); v.translationY += (event.rawY - dY); dX = event.rawX; dY = event.rawY
-                            /* handled above */
+                            val dx = event.rawX - lastX
+                            val dy = event.rawY - lastY
+                            v.translationX += dx
+                            v.translationY += dy
+                            lastX = event.rawX
+                            lastY = event.rawY
+                            true
+                        }
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                             true
                         }
                         else -> true
@@ -384,6 +393,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             saveButtonPositions()
             btnEdit?.text = "ضبط الأزرار"
             btnEdit?.setBackgroundColor(0x880B1020.toInt())
+            // إعادة ربط أزرار اللعب (خصوصاً START وزر الجري) فور الحفظ
+            bindStartAndDash()
             isPaused = false
             Toast.makeText(this, "تم حفظ الأماكن! تابع اللعب الآن.", Toast.LENGTH_SHORT).show()
         }
@@ -396,6 +407,34 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             if (prefs.getBoolean("cheat_$idx", false)) {
                 cheat.enabled = true
                 applyCheatSmart(idx, true, cheat.code)
+            }
+        }
+    }
+
+
+    private fun bindStartAndDash() {
+        findViewById<View>(R.id.btnStart)?.setOnTouchListener { _, event ->
+            if (isEditingLayout) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    inputMask = inputMask or (1 shl 3) // RETRO_DEVICE_ID_JOYPAD_START = 8
+                    nativeSetInput(inputMask)
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    inputMask = inputMask and (1 shl 3).inv()
+                    nativeSetInput(inputMask)
+                    true
+                }
+                else -> false
+            }
+        }
+        findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
+            if (isEditingLayout) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { startDashHold(); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { stopDashHold(); true }
+                else -> false
             }
         }
     }
