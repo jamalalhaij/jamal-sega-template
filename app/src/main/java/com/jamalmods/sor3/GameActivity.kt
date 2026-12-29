@@ -47,7 +47,6 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativeLoadCore(corePath: String, filesDir: String): Boolean
     private external fun nativeLoadRom(romPath: String): Int
     private external fun nativeRunFrame()
-                    if (isFastForward) {
                         nativeRunFrame()
                         nativeRunFrame()
                     }
@@ -64,9 +63,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativeRelease()
 
     private var gameThread: Thread? = null
-    @Volatile
     private var isRunning = false
-    @Volatile
     private var isPaused = false
     private var inputMask = 0
     private var dpadMask = 0
@@ -84,7 +81,6 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private var pendingPreEnabled: BooleanArray? = null
     private var pendingStateAsset: String? = null
     private var frameCounter = 0
-    @Volatile
     private var pendingCheatSync = false
 
     // متغيرات فاحص الذاكرة (GameGuardian مدمج)
