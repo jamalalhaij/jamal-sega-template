@@ -47,6 +47,10 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativeLoadCore(corePath: String, filesDir: String): Boolean
     private external fun nativeLoadRom(romPath: String): Int
     private external fun nativeRunFrame()
+                    if (isFastForward) {
+                        nativeRunFrame()
+                        nativeRunFrame()
+                    }
     private external fun nativeSetSurface(surface: Surface?)
     private external fun nativeSetInput(mask: Int)
     private external fun nativeSetCheat(index: Int, enabled: Boolean, code: String)
@@ -71,7 +75,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private data class CheatItem(val name: String, val code: String, var enabled: Boolean = false)
     private val cheatsList = mutableListOf<CheatItem>()
     private var lastDirBit = 128
-    private var isDashing = false // RIGHT default
+    private var isDashing = false
+    @Volatile private var isFastForward = false // RIGHT default
     private var isEditingLayout = false
     private val defaultPositions = mutableMapOf<String, Pair<Float, Float>>()
     private var pendingPreEnabled: BooleanArray? = null
@@ -97,6 +102,21 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         }
         findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
         findViewById<Button>(R.id.btnResetLayout)?.setOnClickListener { resetButtonPositions() }
+        findViewById<Button>(R.id.btnFastForward)?.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    isFastForward = true
+                    v.setBackgroundColor(0xCCD32F2F.toInt())
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    isFastForward = false
+                    v.setBackgroundColor(0x88161E35.toInt())
+                    true
+                }
+                else -> false
+            }
+        }
         loadSavedButtonPositions()
 
 
@@ -494,23 +514,14 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
 
-    private fun applyCheatSmart(index: Int, enabled: Boolean, rawCode: String) {
-        val code = rawCode.trim().uppercase()
-        if (code.contains(":")) {
-            // صيغة Action Replay / RAM مباشرة: FFXXXX:YYYY
-            val parts = code.split(":")
-            if (parts.size == 2) {
-                try {
-                    val addr = parts[0].toLong(16)
-                    val offset = (addr and 0xFFFFL).toInt()
-                    val value = parts[1].toInt(16)
-                    val isWord = parts[1].length > 2
-                    nativeSetRamFreeze(index.coerceIn(0, 15), enabled, offset, value, isWord)
-                    if (enabled) nativeWriteRam(offset, value, isWord)
-                } catch (_: Exception) {}
-            }
-        } else if (code.isNotEmpty()) {
-            // صيغة Game Genie تقليدية
+    private fun applyCheatSmart(index: Int, enabled: Boolean, code: String) {
+        if (enabled && code.startsWith("FFDF0C", ignoreCase = true)) {
+            // تطبيق كود الشخصية المخفية (Ash / Shiva / Roo) كنبضة آمنة لتجنب إعادة تشغيل اللعبة (Reset)
+            nativeSetCheat(index, true, code)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                nativeSetCheat(index, false, code)
+            }, 600)
+        } else {
             nativeSetCheat(index, enabled, code)
         }
     }

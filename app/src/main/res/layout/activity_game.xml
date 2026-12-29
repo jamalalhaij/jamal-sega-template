@@ -242,6 +242,19 @@
             android:paddingEnd="8dp"
             android:background="#88B71C1C"
             android:alpha="0.88" />
+    
+        <Button
+            android:id="@+id/btnFastForward"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginTop="4dp"
+            android:text="⏩ تسريع"
+            android:textSize="11sp"
+            android:textColor="#FFFFFF"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:background="#88161E35"
+            android:alpha="0.90" />
     </LinearLayout>
 
 </FrameLayout>
