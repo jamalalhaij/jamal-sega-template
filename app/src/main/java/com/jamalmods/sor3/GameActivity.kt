@@ -99,14 +99,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         findViewById<Button>(R.id.btnResetLayout)?.setOnClickListener { resetButtonPositions() }
         loadSavedButtonPositions()
 
-        findViewById<View>(R.id.btnStart)?.setOnTouchListener { _, event ->
-            if (isEditingLayout) return@setOnTouchListener false
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> { inputMask = inputMask or 8; nativeSetInput(inputMask); true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { inputMask = inputMask and 8.inv(); nativeSetInput(inputMask); true }
-                else -> false
-            }
-        }
+
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500)
         findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
             if (isEditingLayout) return@setOnTouchListener false
@@ -119,14 +112,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
         loadSavedButtonPositions()
 
-        findViewById<View>(R.id.btnStart)?.setOnTouchListener { _, event ->
-            if (isEditingLayout) return@setOnTouchListener false
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> { inputMask = inputMask or 8; nativeSetInput(inputMask); true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { inputMask = inputMask and 8.inv(); nativeSetInput(inputMask); true }
-                else -> false
-            }
-        }
+
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500)
 
         val surfaceView = findViewById<SurfaceView>(R.id.gameSurface)
@@ -318,21 +304,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
 
 
-    private fun loadSavedButtonPositions()
-
-        findViewById<View>(R.id.btnStart)?.setOnTouchListener { _, event ->
-            if (isEditingLayout) return@setOnTouchListener false
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> { inputMask = inputMask or 8; nativeSetInput(inputMask); true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { inputMask = inputMask and 8.inv(); nativeSetInput(inputMask); true }
-                else -> false
-            }
-        }
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500) {
+    private fun loadSavedButtonPositions() {
         val prefs = getSharedPreferences("jamal_btn_layout", MODE_PRIVATE)
-        val dm = resources.displayMetrics
-        val maxW = dm.widthPixels.toFloat()
-        val maxH = dm.heightPixels.toFloat()
         for ((key, view) in getMovableButtons()) {
             unclipParents(view)
             view?.post {
