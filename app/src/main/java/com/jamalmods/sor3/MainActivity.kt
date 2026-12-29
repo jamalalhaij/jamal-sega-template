@@ -87,4 +87,21 @@ class MainActivity : AppCompatActivity() {
             android.widget.Toast.makeText(this, "تعذر قراءة الأكواد", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
+
+    private fun launchResumeOrWarn() {
+        val save1 = java.io.File(filesDir, "slot0.state")
+        val save2 = java.io.File(filesDir, "auto.state")
+        val save3 = java.io.File(filesDir, "save.state")
+        if (save1.exists() || save2.exists() || save3.exists()) {
+            val intent = android.content.Intent(this, GameActivity::class.java)
+            intent.putExtra("resume", true)
+            intent.putExtra("load_state", true)
+            startActivity(intent)
+        } else {
+            val t = android.widget.Toast.makeText(this, "لا يوجد حفظ قديم أو حالي", android.widget.Toast.LENGTH_SHORT)
+            t.setGravity(android.view.Gravity.CENTER, 0, 0)
+            t.show()
+        }
+    }
+
 }

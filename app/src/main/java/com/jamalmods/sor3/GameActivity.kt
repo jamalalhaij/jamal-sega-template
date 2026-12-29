@@ -366,18 +366,14 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                     v.parent?.requestDisallowInterceptTouchEvent(true)
                     when (event.actionMasked) {
                         MotionEvent.ACTION_DOWN -> {
-                            lastX = event.rawX
-                            lastY = event.rawY
+                            lastX = v.x - event.rawX
+                            lastY = v.y - event.rawY
                             v.bringToFront()
                             true
                         }
                         MotionEvent.ACTION_MOVE -> {
-                            val dx = event.rawX - lastX
-                            val dy = event.rawY - lastY
-                            v.x += dx
-                            v.y += dy
-                            lastX = event.rawX
-                            lastY = event.rawY
+                            v.x = event.rawX + lastX
+                            v.y = event.rawY + lastY
                             true
                         }
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -403,6 +399,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private fun applySavedCheatsOnStart() {
         val prefs = getSharedPreferences("jamal_saved_cheats", MODE_PRIVATE)
         cheatsList.forEachIndexed { idx, cheat ->
+            // تخطي أكواد الشخصيات (0xDF0C) أثناء الإقلاع لمنع إعادة تشغيل اللعبة
+            if (cheat.code.startsWith("FFDF0C", ignoreCase = true)) return@forEachIndexed
             if (prefs.getBoolean("cheat_$idx", false)) {
                 cheat.enabled = true
                 applyCheatSmart(idx, true, cheat.code)
