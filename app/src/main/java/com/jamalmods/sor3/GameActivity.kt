@@ -312,9 +312,9 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                 if (!defaultPositions.containsKey(key)) {
                     defaultPositions[key] = Pair(view.x, view.y)
                 }
-                if (prefs.contains("${key}_tx") && prefs.contains("${key}_ty")) {
-                    view.translationX = prefs.getFloat("${key}_tx", 0f)
-                    view.translationY = prefs.getFloat("${key}_ty", 0f)
+                if (prefs.contains("${key}_x") && prefs.contains("${key}_y")) {
+                    view.x = prefs.getFloat("${key}_x", view.x)
+                    view.y = prefs.getFloat("${key}_y", view.y)
                 }
             }
         }
@@ -328,8 +328,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         for ((key, view) in getMovableButtons()) {
             unclipParents(view)
             if (view != null) {
-                editor.putFloat("${key}_tx", view.translationX)
-                editor.putFloat("${key}_ty", view.translationY)
+                editor.putFloat("${key}_x", view.x)
+                editor.putFloat("${key}_y", view.y)
             }
         }
         editor.apply()
@@ -341,8 +341,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             unclipParents(view)
             val def = defaultPositions[key]
             if (view != null && def != null) {
-                view.translationX = 0f
-                view.translationY = 0f
+                val def = defaultPositions[key]; if (def != null) { view.x = def.first; view.y = def.second }
             }
         }
         Toast.makeText(this, "تمت إعادة الأزرار لمكانها الافتراضي بدون إعادة اللعبة!", Toast.LENGTH_SHORT).show()
@@ -375,8 +374,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                         MotionEvent.ACTION_MOVE -> {
                             val dx = event.rawX - lastX
                             val dy = event.rawY - lastY
-                            v.translationX += dx
-                            v.translationY += dy
+                            v.x += dx
+                            v.y += dy
                             lastX = event.rawX
                             lastY = event.rawY
                             true
