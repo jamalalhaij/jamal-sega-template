@@ -18,19 +18,23 @@ android {
             abiFilters 'armeabi-v7a', 'arm64-v8a'
         }
 
-        externalNativeBuild {
+        /* LOCAL_FAST_BUILD_DISABLED
+externalNativeBuild {
             cmake {
                 cppFlags ""
             }
         }
+*/
     }
 
-    externalNativeBuild {
+    /* LOCAL_FAST_BUILD_DISABLED
+externalNativeBuild {
         cmake {
             path "src/main/cpp/CMakeLists.txt"
             version "3.22.1"
         }
     }
+*/
 
     buildTypes {
         release {

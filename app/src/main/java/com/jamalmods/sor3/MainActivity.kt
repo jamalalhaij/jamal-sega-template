@@ -17,6 +17,33 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        try {
+            val root = window.decorView.findViewById<android.view.ViewGroup>(android.R.id.content)
+            val infoBtn = android.widget.Button(this).apply {
+                text = "ℹ️ إنفو"
+                tag = "btn_info_jamal"
+                textSize = 14f
+                setTextColor(android.graphics.Color.WHITE)
+                setBackgroundResource(R.drawable.btn_modern_glow)
+                minimumWidth = 0
+                minWidth = 0
+                minimumHeight = 0
+                minHeight = 0
+                setPadding(36, 16, 36, 16)
+                setOnClickListener { showInfoLinksDialog() }
+            }
+            val lp = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = android.view.Gravity.BOTTOM or android.view.Gravity.START
+                bottomMargin = 20
+                marginStart = 20
+            }
+            root.addView(infoBtn, lp)
+        } catch (_: Exception) {}
+
+
         val btnResume = findViewById<Button>(R.id.btnResume)
         val btnNewGame = findViewById<Button>(R.id.btnNewGame)
         val btnStages = findViewById<Button>(R.id.btnStages)
@@ -26,7 +53,10 @@ class MainActivity : AppCompatActivity() {
         val btnExit = findViewById<Button>(R.id.btnExit)
 
         btnResume.setOnClickListener {
-            startActivity(Intent(this, GameActivity::class.java))
+            val i = android.content.Intent(this, GameActivity::class.java)
+            i.putExtra("load_state", true)
+            i.putExtra("open_saves_dialog", true)
+            startActivity(i)
         }
 
         btnNewGame.setOnClickListener {
@@ -34,11 +64,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnStages.setOnClickListener {
-            val i = android.content.Intent(this, GameActivity::class.java); i.putExtra("auto_stage_combo", true); startActivity(i)
+            android.app.AlertDialog.Builder(this)
+                .setTitle("طريقة فتح المراحل")
+                .setMessage("عند وصولك لقائمة البداية (1P / 2P / OPTIONS / BATTLE):\n\nافتح «القائمة» واضغط على «فتح المراحل (فوري)»، ثم ادخل إلى OPTIONS وستجد المراحل مفتوحة.")
+                .setPositiveButton("ابدأ اللعبة") { _, _ ->
+                    startActivity(android.content.Intent(this, GameActivity::class.java))
+                }
+                .setNegativeButton("إغلاق", null)
+                .show()
         }
 
         btnCharacters.setOnClickListener {
-            val i = android.content.Intent(this, GameActivity::class.java); i.putExtra("auto_stage_combo", true); startActivity(i)
+            val i = android.content.Intent(this, GameActivity::class.java)
+            i.putExtra("load_state", true)
+            i.putExtra("open_saves_dialog", true)
+            startActivity(i)
         }
 
         btnCheats.setOnClickListener {
@@ -46,7 +86,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnSave.setOnClickListener {
-            val i = android.content.Intent(this, GameActivity::class.java); i.putExtra("auto_stage_combo", true); startActivity(i)
+            val i = android.content.Intent(this, GameActivity::class.java)
+            i.putExtra("load_state", true)
+            i.putExtra("open_saves_dialog", true)
+            startActivity(i)
         }
 
         btnExit.setOnClickListener {
@@ -92,16 +135,43 @@ class MainActivity : AppCompatActivity() {
         val save1 = java.io.File(filesDir, "slot0.state")
         val save2 = java.io.File(filesDir, "auto.state")
         val save3 = java.io.File(filesDir, "save.state")
-        if (save1.exists() || save2.exists() || save3.exists()) {
+        val save4 = java.io.File(filesDir, "autosave.state")
+            val hasQuickSaves = filesDir.listFiles { f -> f.name.startsWith("save_") && f.name.endsWith(".state") }?.isNotEmpty() == true
+            if (save1.exists() || save2.exists() || save3.exists() || save4.exists() || hasQuickSaves) {
             val intent = android.content.Intent(this, GameActivity::class.java)
+            intent.putExtra("open_saves_dialog", true)
             intent.putExtra("resume", true)
+                intent.putExtra("open_saves_dialog", true)
             intent.putExtra("load_state", true)
+            intent.putExtra("open_saves_dialog", true)
             startActivity(intent)
         } else {
             val t = android.widget.Toast.makeText(this, "لا يوجد حفظ قديم أو حالي", android.widget.Toast.LENGTH_SHORT)
             t.setGravity(android.view.Gravity.CENTER, 0, 0)
             t.show()
         }
+    }
+
+
+    private fun showInfoLinksDialog() {
+        val items = arrayOf("تلغرام (Telegram)", "يوتيوب (YouTube)", "فيسبوك (Facebook)")
+        val urls = arrayOf(
+            "https://t.me/kaizen_jamal",
+            "https://youtube.com/@jamalmods?si=leYrbfFulOCTpWcs",
+            "https://www.facebook.com/share/1DCejkftNL/"
+        )
+        android.app.AlertDialog.Builder(this)
+            .setTitle("للمزيد من المعلومات تابعنا على:")
+            .setItems(items) { _, which ->
+                try {
+                    val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(urls[which]))
+                    startActivity(i)
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(this, "تعذر فتح الرابط", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
     }
 
 }

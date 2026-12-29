@@ -87,6 +87,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game)
+        addFloatingQuickSaveButton()
         findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
             if (isEditingLayout) return@setOnTouchListener false
             when (event.action) {
@@ -137,6 +138,12 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             }, 600)
         }
         // تنفيذ كومبو فتح المراحل (B + Up + Start) تلقائياً عند القدوم من زر المراحل
+        if (intent.getBooleanExtra("open_saves_dialog", false)) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                isPaused = true
+                showLoadSavesDialog()
+            }, 1600)
+        }
         if (intent.getBooleanExtra("auto_stage_combo", false)) {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 triggerStageSelectCombo()
@@ -145,7 +152,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
 
 
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1600)
         findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
             if (isEditingLayout) return@setOnTouchListener false
             when (event.action) {
@@ -158,7 +165,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         loadSavedButtonPositions()
 
 
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1600)
 
         val surfaceView = findViewById<SurfaceView>(R.id.gameSurface)
         surfaceView.holder.addCallback(this)
@@ -507,57 +514,297 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
 
     private fun triggerStageSelectCombo() {
-        val h = android.os.Handler(android.os.Looper.getMainLooper())
-        // 1) الضغط المستمر على B + Up
-        inputMask = inputMask or MASK_B or MASK_UP
-        nativeSetInput(inputMask)
-        // 2) الضغط على Start بعد 150ms
-        h.postDelayed({
-            inputMask = inputMask or (1 shl 3) // START
-            nativeSetInput(inputMask)
-        }, 150)
-        // 3) إفلات الأزرار بعد 400ms
-        h.postDelayed({
-            inputMask = inputMask and (MASK_B or MASK_UP or (1 shl 3)).inv()
-            nativeSetInput(inputMask)
-            Toast.makeText(this, "تم تنفيذ كود فتح المراحل (B + ↑ + START) — ادخل الآن إلى OPTIONS", Toast.LENGTH_LONG).show()
-        }, 400)
+        isPaused = false
+        nativeWriteRam(0xF524, 1, false)
+        Toast.makeText(this, "✅ تم فتح المراحل فوراً! ادخل على OPTIONS الآن", Toast.LENGTH_LONG).show()
+    }
+
+    
+    private fun saveAutoState() {
+        try {
+            nativeSaveState(File(filesDir, "autosave.state").absolutePath)
+            nativeSaveState(File(filesDir, "auto.state").absolutePath)
+        } catch (_: Exception) {}
+    }
+
+    private fun performQuickSave(): Boolean {
+        val prefs = getSharedPreferences("jamal_saves", MODE_PRIVATE)
+        val nextNum = prefs.getInt("last_save_num", 0) + 1
+        val saveFile = File(filesDir, "save_${nextNum}.state")
+        val ok = nativeSaveState(saveFile.absolutePath)
+        if (ok) {
+            val timeStr = java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+            prefs.edit()
+                .putInt("last_save_num", nextNum)
+                .putString("save_time_$nextNum", timeStr)
+                .apply()
+            Toast.makeText(this, "💾 تم الحفظ في: حفظ #$nextNum ($timeStr)", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "فشل الحفظ السريع", Toast.LENGTH_SHORT).show()
+        }
+        return ok
+    }
+
+    private var lastDeletedBytes: ByteArray? = null
+    private var lastDeletedName: String? = null
+    private var lastDeletedTime: Long = 0L
+
+    private fun makeRoundedBg(fillHex: String, strokeHex: String, radiusDp: Float, strokeDp: Int): android.graphics.drawable.GradientDrawable {
+        val d = resources.displayMetrics.density
+        return android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = radiusDp * d
+            setColor(android.graphics.Color.parseColor(fillHex))
+            setStroke((strokeDp * d).toInt(), android.graphics.Color.parseColor(strokeHex))
+        }
+    }
+
+    private fun showLoadSavesDialog() {
+        val files = filesDir.listFiles { f ->
+            f.name == "autosave.state" || f.name == "auto.state" || (f.name.startsWith("save_") && f.name.endsWith(".state")) || f.name == "slot1.state"
+        }?.sortedByDescending { it.lastModified() } ?: emptyList()
+
+        if (files.isEmpty() && lastDeletedBytes == null) {
+            Toast.makeText(this, "لا يوجد أي حفظ حتى الآن", Toast.LENGTH_SHORT).show()
+            isPaused = false
+            return
+        }
+
+        val prefs = getSharedPreferences("jamal_saves", MODE_PRIVATE)
+        val sdf = java.text.SimpleDateFormat("yyyy/MM/dd - HH:mm", java.util.Locale.getDefault())
+
+        val root = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            background = makeRoundedBg("#F20B1020", "#FFFFA000", 16f, 2)
+            setPadding(28, 24, 28, 24)
+        }
+
+        val header = android.widget.TextView(this).apply {
+            text = "✨ المحفوظات (${files.size})"
+            textSize = 18f
+            setTextColor(android.graphics.Color.parseColor("#FFFFCA28"))
+            gravity = android.view.Gravity.CENTER
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(0, 0, 0, 18)
+        }
+        root.addView(header)
+
+        val scroll = android.widget.ScrollView(this)
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+        }
+        scroll.addView(container)
+        val maxScrollH = (resources.displayMetrics.heightPixels * 0.55).toInt()
+        root.addView(scroll, android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+            maxScrollH
+        ))
+
+        var dialog: AlertDialog? = null
+
+        files.forEach { file ->
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                background = makeRoundedBg("#CC1A2442", "#99FFB300", 12f, 1)
+                setPadding(20, 16, 14, 16)
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 14 }
+            }
+
+            val dateStr = sdf.format(java.util.Date(file.lastModified()))
+            val titleText = when (file.name) {
+                "autosave.state", "auto.state" -> "⏱ آخر خروج (تلقائي)\n$dateStr"
+                "slot1.state" -> "📌 الخانة 1 (يدوي)\n$dateStr"
+                else -> {
+                    val num = file.name.removePrefix("save_").removeSuffix(".state")
+                    val savedTime = prefs.getString("save_time_$num", dateStr) ?: dateStr
+                    "💾 حفظ #$num\n$savedTime"
+                }
+            }
+
+            val tv = android.widget.TextView(this).apply {
+                text = titleText
+                textSize = 14f
+                setTextColor(android.graphics.Color.parseColor("#FFFFFFFF"))
+                setLineSpacing(6f, 1.0f)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    val ok = nativeLoadState(file.absolutePath)
+                    Toast.makeText(this@GameActivity, if (ok) "✅ تم تحميل الحفظ بنجاح!" else "تعذر تحميل الحفظ", Toast.LENGTH_SHORT).show()
+                    isPaused = false
+                    dialog?.dismiss()
+                }
+            }
+
+            val delBtn = android.widget.Button(this).apply {
+                text = "🗑️"
+                textSize = 16f
+                background = makeRoundedBg("#9926324A", "#CCFFB74D", 10f, 1)
+                setTextColor(android.graphics.Color.WHITE)
+                minimumWidth = 0
+                minWidth = 0
+                setPadding(22, 12, 22, 12)
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = 14 }
+                setOnClickListener {
+                    try {
+                        lastDeletedBytes = file.readBytes()
+                        lastDeletedName = file.name
+                        lastDeletedTime = file.lastModified()
+                    } catch (_: Exception) {}
+                    if (file.delete()) {
+                        Toast.makeText(this@GameActivity, "تم الحذف (اضغط ↩️ تراجع للاستعادة)", Toast.LENGTH_SHORT).show()
+                    }
+                    dialog?.dismiss()
+                    showLoadSavesDialog()
+                }
+            }
+
+            row.addView(tv)
+            row.addView(delBtn)
+            container.addView(row)
+        }
+
+        val btnBar = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 18, 0, 0)
+        }
+
+        if (lastDeletedBytes != null && lastDeletedName != null) {
+            val undoBtn = android.widget.Button(this).apply {
+                text = "↩️ تراجع عن الحذف"
+                textSize = 13f
+                setTextColor(android.graphics.Color.WHITE)
+                background = makeRoundedBg("#CC00897B", "#FF64FFDA", 10f, 1)
+                setPadding(24, 12, 24, 12)
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = 16 }
+                setOnClickListener {
+                    try {
+                        val restoreFile = File(filesDir, lastDeletedName!!)
+                        restoreFile.writeBytes(lastDeletedBytes!!)
+                        restoreFile.setLastModified(lastDeletedTime)
+                        lastDeletedBytes = null
+                        lastDeletedName = null
+                        Toast.makeText(this@GameActivity, "✅ تم استعادة الحفظ!", Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(this@GameActivity, "تعذر الاستعادة", Toast.LENGTH_SHORT).show()
+                    }
+                    dialog?.dismiss()
+                    showLoadSavesDialog()
+                }
+            }
+            btnBar.addView(undoBtn)
+        }
+
+        val closeBtn = android.widget.Button(this).apply {
+            text = "إغلاق"
+            textSize = 13f
+            setTextColor(android.graphics.Color.WHITE)
+            background = makeRoundedBg("#CC263238", "#FFFFB300", 10f, 1)
+            setPadding(32, 12, 32, 12)
+            setOnClickListener {
+                isPaused = false
+                dialog?.dismiss()
+            }
+        }
+        btnBar.addView(closeBtn)
+        root.addView(btnBar)
+
+        dialog = AlertDialog.Builder(this)
+            .setView(root)
+            .setOnCancelListener { isPaused = false }
+            .create()
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        dialog.show()
+    }
+    private fun addFloatingQuickSaveButton() {
+        try {
+            val root = window.decorView.findViewById<android.view.ViewGroup>(android.R.id.content)
+            val btn = Button(this).apply {
+                text = "💾 حفظ"
+                textSize = 11f
+                setTextColor(android.graphics.Color.WHITE)
+                setBackgroundColor(android.graphics.Color.parseColor("#AA1E88E5"))
+                setPadding(22, 10, 22, 10)
+                setOnClickListener {
+                    performQuickSave()
+                }
+            }
+            val params = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = android.view.Gravity.TOP or android.view.Gravity.END
+                topMargin = 140
+                marginEnd = 24
+            }
+            root.addView(btn, params)
+        } catch (_: Exception) {}
+    }
+
+    override fun onPause() {
+        saveAutoState()
+        super.onPause()
     }
 
     private fun showQuickMenu() {
         isPaused = true
         val statePath = File(filesDir, "slot1.state").absolutePath
-        val items = arrayOf("حفظ اللعبة (Save State)", "استئناف الحفظ (Load State)", "أكواد الغش والشخصيات",
-            "فتح المراحل (B + ↑ + START)", "إيقاف جميع أكواد الغش", "العودة للقائمة الرئيسية")
+        val items = arrayOf(
+            "حفظ اللعبة (Save State)",
+            "استئناف الحفظ (Load State)",
+            "أكواد الغش والشخصيات",
+            "فتح المراحل (فوري)",
+            "إيقاف جميع أكواد الغش",
+            "العودة للقائمة الرئيسية"
+        )
         AlertDialog.Builder(this)
             .setTitle("القائمة السريعة")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> {
-                        val ok = nativeSaveState(statePath)
-                        Toast.makeText(this, if (ok) "تم الحفظ في الخانة 1" else "فشل الحفظ", Toast.LENGTH_SHORT).show()
+                        performQuickSave()
                         isPaused = false
                     }
-                    1 -> {
-                        val ok = nativeLoadState(statePath)
-                        Toast.makeText(this, if (ok) "تم تحميل الخانة 1" else "لا يوجد حفظ سابق", Toast.LENGTH_SHORT).show()
-                        isPaused = false
-                    }
+                    1 -> showLoadSavesDialog()
                     2 -> showCheatsDialog()
-                    3 -> {
+                    3 -> triggerStageSelectCombo()
+                    4 -> {
                         cheatsList.forEach { it.enabled = false }
                         nativeResetCheats()
                         nativeClearRamFreezes()
+                        try {
+                            getSharedPreferences("cheats_prefs", MODE_PRIVATE).edit().clear().apply()
+                            getSharedPreferences("jamal_cheats", MODE_PRIVATE).edit().clear().apply()
+                            getSharedPreferences("cheats", MODE_PRIVATE).edit().clear().apply()
+                            getSharedPreferences("sor3_cheats", MODE_PRIVATE).edit().clear().apply()
+                            getSharedPreferences("game_prefs", MODE_PRIVATE).edit().clear().apply()
+                            val p2 = getSharedPreferences("jamal_prefs", MODE_PRIVATE).edit()
+                            cheatsList.forEachIndexed { idx, _ -> p2.putBoolean("cheat_$idx", false) }
+                            p2.apply()
+                        } catch (_: Exception) {}
                         Toast.makeText(this, "تم إيقاف جميع أكواد الغش", Toast.LENGTH_SHORT).show()
                         isPaused = false
                     }
-                    4 -> finish()
+                    5 -> {
+                        saveAutoState()
+                        isPaused = false
+                        finish()
+                    }
                 }
             }
             .setOnCancelListener { isPaused = false }
             .show()
     }
-
 
     private fun applyCheatSmart(index: Int, enabled: Boolean, code: String) {
         if (enabled && code.startsWith("FFDF0C", ignoreCase = true)) {

@@ -3,8 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
-    android:background="#0D0E15"
-    android:padding="20dp"
+    android:background="@drawable/bg_modern_main"
+    android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="28dp" android:paddingBottom="18dp"
     android:weightSum="2">
 
     <!-- الجهة اليسرى: صورة غلاف اللعبة -->
@@ -22,18 +22,7 @@
             android:src="@drawable/cover"
             android:contentDescription="Streets of Rage 3" />
 
-        <TextView
-            android:id="@+id/tvDevBrand"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="تطوير جمال مودز | JAMAL MODS"
-            android:textColor="#FFCDD2"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:paddingTop="8dp"
-            android:paddingBottom="4dp"
-            android:letterSpacing="0.04" />
+        
 
     </FrameLayout>
 
@@ -50,82 +39,83 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="STREETS OF RAGE 3"
-            android:textColor="#D32F2F"
+            android:textColor="#FFFFFFFF"
             android:textSize="22sp"
             android:textStyle="bold"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="4dp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="JAMAL MODS EDITION"
-            android:textColor="#AAAAAA"
-            android:textSize="12sp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="16dp" />
+        
 
         <Button
             android:id="@+id/btnResume"
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:text="استئناف اللعب"
-            android:textColor="#000000"
-            android:backgroundTint="#D32F2F"
-            android:layout_marginBottom="6dp" />
+            android:textColor="#FFFFFFFF"
+            
+            android:layout_marginBottom="6dp" 
+            android:background="@drawable/btn_modern_glow" />
 
         <Button
             android:id="@+id/btnNewGame"
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:text="لعبة جديدة"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#2B2E40"
-            android:layout_marginBottom="6dp" />
+            android:textColor="#FFFFFFFF"
+            
+            android:layout_marginBottom="6dp" 
+            android:background="@drawable/btn_modern_glow" />
 
         <Button
             android:id="@+id/btnStages"
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:text="المراحل"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#2B2E40"
-            android:layout_marginBottom="6dp" />
+            android:textColor="#FFFFFFFF"
+            
+            android:layout_marginBottom="6dp" 
+            android:background="@drawable/btn_modern_glow" />
 
         <Button
             android:id="@+id/btnCharacters"
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:text="الشخصيات"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#2B2E40"
-            android:layout_marginBottom="6dp" />
+            android:textColor="#FFFFFFFF"
+            
+            android:layout_marginBottom="6dp" 
+            android:visibility="gone" 
+            android:background="@drawable/btn_modern_glow" />
 
         <Button
             android:id="@+id/btnCheats"
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:text="أكواد الغش"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#2B2E40"
-            android:layout_marginBottom="6dp" />
+            android:textColor="#FFFFFFFF"
+            
+            android:layout_marginBottom="6dp" 
+            android:background="@drawable/btn_modern_glow" />
 
         <Button
             android:id="@+id/btnSave"
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:text="الحفظ"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#2B2E40"
-            android:layout_marginBottom="6dp" />
+            android:textColor="#FFFFFFFF"
+            
+            android:layout_marginBottom="6dp" 
+            android:background="@drawable/btn_modern_glow" />
 
         <Button
             android:id="@+id/btnExit"
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:text="خروج"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#8B1E1E" />
+            android:textColor="#FFFFFFFF"
+             
+            android:background="@drawable/btn_modern_glow" />
 
     </LinearLayout>
 </LinearLayout>
