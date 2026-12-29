@@ -458,33 +458,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         }
     }
 
-    private fun bindAllGameControls() {
-        // Libretro standard joypad bits
-        bindSingleBtn(R.id.btnB, 1 shl 0)      // B
-        bindSingleBtn(R.id.btnY, 1 shl 1)      // Y
-        bindSingleBtn(R.id.btnMode, 1 shl 2)   // SELECT / MODE
-        bindSingleBtn(R.id.btnStart, 1 shl 3)  // START
-        bindSingleBtn(R.id.btnA, 1 shl 8)      // A
-        bindSingleBtn(R.id.btnX, 1 shl 9)      // X
-        bindSingleBtn(R.id.btnC, 1 shl 10)     // C (L)
-        bindSingleBtn(R.id.btnZ, 1 shl 11)     // Z (R)
 
-        // D-Pad (في حال كانت معرفاتهم قياسية)
-        try { bindSingleBtn(R.id.btnUp, 1 shl 4) } catch (_: Exception) {}
-        try { bindSingleBtn(R.id.btnDown, 1 shl 5) } catch (_: Exception) {}
-        try { bindSingleBtn(R.id.btnLeft, 1 shl 6, isLeft = true) } catch (_: Exception) {}
-        try { bindSingleBtn(R.id.btnRight, 1 shl 7, isRight = true) } catch (_: Exception) {}
-
-        // زر الجري السريع (Hold-to-dash)
-        findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
-            if (isEditingLayout) return@setOnTouchListener false
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { startDashHold(); true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { stopDashHold(); true }
-                else -> false
-            }
-        }
-    }
 
     private fun showQuickMenu() {
         isPaused = true
