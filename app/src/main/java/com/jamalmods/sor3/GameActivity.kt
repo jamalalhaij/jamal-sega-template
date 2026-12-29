@@ -96,7 +96,14 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
         findViewById<Button>(R.id.btnResetLayout)?.setOnClickListener { resetButtonPositions() }
         loadSavedButtonPositions()
-        findViewById<Button>(R.id.btnDash)?.setOnClickListener { triggerDash() }
+        findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
+            if (isEditingLayout) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { startDashHold(); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { stopDashHold(); true }
+                else -> false
+            }
+        }
         findViewById<Button>(R.id.btnEditLayout)?.setOnClickListener { toggleLayoutEditMode() }
         loadSavedButtonPositions()
 
