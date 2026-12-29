@@ -114,6 +114,36 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         }
         loadSavedButtonPositions()
 
+        // تحميل آخر حفظ تلقائياً إذا ضغط المستخدم "استئناف اللعب" من الرئيسية
+        if (intent.getBooleanExtra("load_state", false) || intent.getBooleanExtra("resume", false)) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                val s1 = java.io.File(filesDir, "slot0.state")
+                val s2 = java.io.File(filesDir, "auto.state")
+                val s3 = java.io.File(filesDir, "save.state")
+                val target = when {
+                    s1.exists() -> s1.absolutePath
+                    s2.exists() -> s2.absolutePath
+                    s3.exists() -> s3.absolutePath
+                    else -> null
+                }
+                if (target != null) {
+                    try {
+                        nativeLoadState(target)
+                        Toast.makeText(this, "تم استئناف آخر حفظ بنجاح!", Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "تعذر تحميل ملف الحفظ", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }, 600)
+        }
+        // تنفيذ كومبو فتح المراحل (B + Up + Start) تلقائياً عند القدوم من زر المراحل
+        if (intent.getBooleanExtra("auto_stage_combo", false)) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                triggerStageSelectCombo()
+            }, 2500)
+        }
+
+
 
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ applySavedCheatsOnStart() }, 1500)
         findViewById<Button>(R.id.btnDash)?.setOnTouchListener { _, event ->
@@ -497,7 +527,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private fun showQuickMenu() {
         isPaused = true
         val statePath = File(filesDir, "slot1.state").absolutePath
-        val items = arrayOf("حفظ اللعبة (Save State)", "استئناف الحفظ (Load State)", "أكواد الغش والشخصيات", "إيقاف جميع أكواد الغش", "العودة للقائمة الرئيسية")
+        val items = arrayOf("حفظ اللعبة (Save State)", "استئناف الحفظ (Load State)", "أكواد الغش والشخصيات",
+            "فتح المراحل (B + ↑ + START)", "إيقاف جميع أكواد الغش", "العودة للقائمة الرئيسية")
         AlertDialog.Builder(this)
             .setTitle("القائمة السريعة")
             .setItems(items) { _, which ->

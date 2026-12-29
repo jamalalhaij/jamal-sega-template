@@ -34,11 +34,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnStages.setOnClickListener {
-            Toast.makeText(this, "الخطوة القادمة: شاشة اختيار المراحل", Toast.LENGTH_SHORT).show()
+            val i = android.content.Intent(this, GameActivity::class.java); i.putExtra("auto_stage_combo", true); startActivity(i)
         }
 
         btnCharacters.setOnClickListener {
-            Toast.makeText(this, "الخطوة القادمة: شاشة اختيار الشخصيات", Toast.LENGTH_SHORT).show()
+            val i = android.content.Intent(this, GameActivity::class.java); i.putExtra("auto_stage_combo", true); startActivity(i)
         }
 
         btnCheats.setOnClickListener {
@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnSave.setOnClickListener {
-            Toast.makeText(this, "الخطوة القادمة: خانات الحفظ", Toast.LENGTH_SHORT).show()
+            val i = android.content.Intent(this, GameActivity::class.java); i.putExtra("auto_stage_combo", true); startActivity(i)
         }
 
         btnExit.setOnClickListener {
