@@ -78,20 +78,24 @@
   ],
   "cheats": [
     {
-      "name": "حيوات لا تنتهي (Infinite Lives)",
-      "code": "FFDF1C:0009"
+      "name": "تجربة دم 1 (0x9FC8)",
+      "code": "FF9FC8:0068"
     },
     {
-      "name": "طاقة لا نهائية (Infinite Health)",
-      "code": "FFDF22:0068"
+      "name": "تجربة دم 2 (0x9FC9)",
+      "code": "FF9FC9:0068"
     },
     {
-      "name": "قوة خاصة جاهزة (Max Special)",
-      "code": "FFDF26:0000"
+      "name": "تجربة دم 3 (0xA0DD)",
+      "code": "FFA0DD:0068"
     },
     {
-      "name": "وقت لا ينتهي (Infinite Time)",
-      "code": "FFDF00:0063"
+      "name": "تجربة دم 4 (0xA180)",
+      "code": "FFA180:0068"
+    },
+    {
+      "name": "تجربة دم 5 (0xA181)",
+      "code": "FFA181:0068"
     }
   ],
   "ram_offsets": {
