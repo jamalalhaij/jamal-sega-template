@@ -76,7 +76,9 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private val cheatsList = mutableListOf<CheatItem>()
     private var lastDirBit = 128
     private var isDashing = false
-    @Volatile private var isFastForward = false // RIGHT default
+    @Volatile
+    private var isFastForward = false
+     // RIGHT default
     private var isEditingLayout = false
     private val defaultPositions = mutableMapOf<String, Pair<Float, Float>>()
     private var pendingPreEnabled: BooleanArray? = null
