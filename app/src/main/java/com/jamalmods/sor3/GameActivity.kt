@@ -688,6 +688,10 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                     val start = System.nanoTime()
                     if (!isPaused) {
                         nativeRunFrame()
+                        if (isFastForward) {
+                            nativeRunFrame()
+                            nativeRunFrame()
+                        }
                         frameCounter++
                         if (frameCounter == 90 && pendingPreEnabled != null) {
                             val pre = pendingPreEnabled!!
