@@ -77,8 +77,6 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     // متغيرات فاحص الذاكرة (GameGuardian مدمج)
     private var ramSnapshot1: ByteArray? = null
     private var lastHealthValue = 104
-    private var pendingPreEnabled: BooleanArray? = null
-    private var frameCounter = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
