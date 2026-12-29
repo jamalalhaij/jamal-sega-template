@@ -47,9 +47,6 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativeLoadCore(corePath: String, filesDir: String): Boolean
     private external fun nativeLoadRom(romPath: String): Int
     private external fun nativeRunFrame()
-                        nativeRunFrame()
-                        nativeRunFrame()
-                    }
     private external fun nativeSetSurface(surface: Surface?)
     private external fun nativeSetInput(mask: Int)
     private external fun nativeSetCheat(index: Int, enabled: Boolean, code: String)
