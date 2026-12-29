@@ -41,7 +41,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         private const val MASK_X = 1 shl 9
         private const val MASK_Y = 1 shl 10
         private const val MASK_Z = 1 shl 11
-        private const val DPAD_ALL_MASK = MASK_UP or MASK_DOWN or MASK_LEFT or MASK_RIGHT
+        private const val DPAD_ALL_MASK = MASK_UP or MASK_DOWN or MASK_LEFT.also { lastDirBit = MASK_LEFT } or MASK_RIGHT.also { lastDirBit = MASK_RIGHT }
     }
 
     private external fun nativeLoadCore(corePath: String, filesDir: String): Boolean
@@ -260,7 +260,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private fun startDashHold() {
         if (isDashing) return
         isDashing = true
-        val dir = lastDirBit
+        val dir = if (lastDirBit == (1 shl 6) || lastDirBit == MASK_LEFT) MASK_LEFT else MASK_RIGHT
         Thread {
             try {
                 inputMask = inputMask or dir
@@ -457,8 +457,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             if (isEditingLayout) return@setOnTouchListener false
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (isLeft) lastDirBit = bit
-                    if (isRight) lastDirBit = bit
+                    if (isLeft || bit == (1 shl 6)) lastDirBit = (1 shl 6)
+                    if (isRight || bit == (1 shl 7)) lastDirBit = (1 shl 7)
                     inputMask = inputMask or bit
                     nativeSetInput(inputMask)
                     true
@@ -627,8 +627,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                     val deadZone = v.width * 0.12f
 
                     var newDpad = 0
-                    if (dx < -deadZone) newDpad = newDpad or MASK_LEFT
-                    if (dx > deadZone) newDpad = newDpad or MASK_RIGHT
+                    if (dx < -deadZone) newDpad = newDpad or MASK_LEFT.also { lastDirBit = MASK_LEFT }
+                    if (dx > deadZone) newDpad = newDpad or MASK_RIGHT.also { lastDirBit = MASK_RIGHT }
                     if (dy < -deadZone) newDpad = newDpad or MASK_UP
                     if (dy > deadZone) newDpad = newDpad or MASK_DOWN
 
