@@ -475,6 +475,25 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
 
 
+
+    private fun triggerStageSelectCombo() {
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        // 1) الضغط المستمر على B + Up
+        inputMask = inputMask or MASK_B or MASK_UP
+        nativeSetInput(inputMask)
+        // 2) الضغط على Start بعد 150ms
+        h.postDelayed({
+            inputMask = inputMask or (1 shl 3) // START
+            nativeSetInput(inputMask)
+        }, 150)
+        // 3) إفلات الأزرار بعد 400ms
+        h.postDelayed({
+            inputMask = inputMask and (MASK_B or MASK_UP or (1 shl 3)).inv()
+            nativeSetInput(inputMask)
+            Toast.makeText(this, "تم تنفيذ كود فتح المراحل (B + ↑ + START) — ادخل الآن إلى OPTIONS", Toast.LENGTH_LONG).show()
+        }, 400)
+    }
+
     private fun showQuickMenu() {
         isPaused = true
         val statePath = File(filesDir, "slot1.state").absolutePath
