@@ -204,12 +204,13 @@ object GamepadMapper {
             .create()
 
         dlg.setOnKeyListener { d, keyCode, event ->
-            if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 if (keyCode == KeyEvent.KEYCODE_BACK) {
                     d.dismiss()
                     return@setOnKeyListener true
                 }
                 setBinding(context, btn, "KEY:$keyCode")
+                android.widget.Toast.makeText(context, "${btn.label} = KEY_$keyCode", android.widget.Toast.LENGTH_SHORT).show()
                 onCaptured()
                 d.dismiss()
                 return@setOnKeyListener true

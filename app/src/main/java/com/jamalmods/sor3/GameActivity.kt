@@ -193,6 +193,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         setupButton(R.id.btnZ, MASK_Z)
         setupButton(R.id.btnMode, MASK_MODE)
         setupButton(R.id.btnStart, MASK_START)
+        setupRoundActionButtons()
 
         // زر الغش (ظاهر دائماً إذا وجدت أكواد في game_config.json)
         val btnCheat = findViewById<Button>(R.id.btnCheat)
@@ -1055,7 +1056,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         if (GamepadMapper.isGamepadSource(event.source)) {
             val mask = GamepadMapper.extractKeyMask(this, event.keyCode)
             if (mask != 0) {
-                if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                     gamepadKeyMask = gamepadKeyMask or mask
                 } else if (event.action == android.view.KeyEvent.ACTION_UP) {
                     gamepadKeyMask = gamepadKeyMask and mask.inv()
@@ -1074,5 +1075,94 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             return true
         }
         return super.dispatchGenericMotionEvent(event)
+    }
+
+    private fun setupRoundActionButtons() {
+        val oldIds = intArrayOf(R.id.btnA, R.id.btnB, R.id.btnC, R.id.btnX, R.id.btnY, R.id.btnZ)
+        val rootView = findViewById<android.view.View>(android.R.id.content) as? android.view.ViewGroup ?: return
+
+        for (id in oldIds) {
+            findViewById<android.view.View>(id)?.visibility = android.view.View.GONE
+        }
+
+        val dm = resources.displayMetrics
+        val sizePx = (58f * dm.density).toInt()
+        val prefs = getSharedPreferences("jamal_round_btns", MODE_PRIVATE)
+
+        data class RoundBtnSpec(val label: String, val mask: Int, val colorHex: String, val defX: Float, val defY: Float)
+        val specs = listOf(
+            RoundBtnSpec("X", MASK_X, "#9C27B0", 0.72f, 0.62f),
+            RoundBtnSpec("Y", MASK_Y, "#009688", 0.81f, 0.62f),
+            RoundBtnSpec("Z", MASK_Z, "#FF5722", 0.90f, 0.62f),
+            RoundBtnSpec("A", MASK_A, "#E53935", 0.72f, 0.78f),
+            RoundBtnSpec("B", MASK_B, "#43A047", 0.81f, 0.78f),
+            RoundBtnSpec("C", MASK_C, "#1E88E5", 0.90f, 0.78f)
+        )
+
+        for (spec in specs) {
+            val btn = android.widget.TextView(this).apply {
+                text = spec.label
+                textSize = 18f
+                gravity = android.view.Gravity.CENTER
+                setTextColor(android.graphics.Color.WHITE)
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(android.graphics.Color.parseColor("#66000000"))
+                    setStroke((2f * dm.density).toInt(), android.graphics.Color.parseColor(spec.colorHex))
+                }
+            }
+
+            btn.layoutParams = android.widget.FrameLayout.LayoutParams(sizePx, sizePx)
+            btn.x = prefs.getFloat("pos_x_${spec.label}", dm.widthPixels * spec.defX)
+            btn.y = prefs.getFloat("pos_y_${spec.label}", dm.heightPixels * spec.defY)
+
+            var dragOffsetX = 0f
+            var dragOffsetY = 0f
+
+            btn.setOnTouchListener { v, event ->
+                val isEditing = try { isEditMode } catch (_: Exception) { false }
+                if (isEditing) {
+                    when (event.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            dragOffsetX = v.x - event.rawX
+                            dragOffsetY = v.y - event.rawY
+                            true
+                        }
+                        android.view.MotionEvent.ACTION_MOVE -> {
+                            v.x = event.rawX + dragOffsetX
+                            v.y = event.rawY + dragOffsetY
+                            true
+                        }
+                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                            prefs.edit()
+                                .putFloat("pos_x_${spec.label}", v.x)
+                                .putFloat("pos_y_${spec.label}", v.y)
+                                .apply()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    when (event.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_POINTER_DOWN -> {
+                            v.alpha = 0.65f
+                            inputMask = inputMask or spec.mask
+                            syncGamepadInput()
+                            true
+                        }
+                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                            v.alpha = 1.0f
+                            inputMask = inputMask and spec.mask.inv()
+                            syncGamepadInput()
+                            true
+                        }
+                        else -> false
+                    }
+                }
+            }
+
+            rootView.addView(btn)
+        }
     }
 }
