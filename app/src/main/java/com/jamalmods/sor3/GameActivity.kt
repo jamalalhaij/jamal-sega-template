@@ -64,6 +64,8 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private var isPaused = false
     private var inputMask = 0
     private var dpadMask = 0
+    private var gamepadKeyMask = 0
+    private var gamepadAxisMask = 0
     private var audioTrack: AudioTrack? = null
 
     private data class CheatItem(val name: String, val code: String, var enabled: Boolean = false)
@@ -1030,5 +1032,43 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         audioTrack = null
         nativeRelease()
         super.onDestroy()
+    }
+
+    private fun syncGamepadInput() {
+        val combined = inputMask or gamepadKeyMask or gamepadAxisMask
+        nativeSetInput(combined)
+    }
+
+    fun openGamepadSettings() {
+        GamepadMapper.showMappingDialog(this) {
+            gamepadKeyMask = 0
+            gamepadAxisMask = 0
+            syncGamepadInput()
+        }
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (GamepadMapper.isGamepadSource(event.source)) {
+            val mask = GamepadMapper.extractKeyMask(this, event.keyCode)
+            if (mask != 0) {
+                if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+                    gamepadKeyMask = gamepadKeyMask or mask
+                } else if (event.action == android.view.KeyEvent.ACTION_UP) {
+                    gamepadKeyMask = gamepadKeyMask and mask.inv()
+                }
+                syncGamepadInput()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (GamepadMapper.isGamepadSource(event.source) && event.action == android.view.MotionEvent.ACTION_MOVE) {
+            gamepadAxisMask = GamepadMapper.extractMotionMask(this, event)
+            syncGamepadInput()
+            return true
+        }
+        return super.dispatchGenericMotionEvent(event)
     }
 }
