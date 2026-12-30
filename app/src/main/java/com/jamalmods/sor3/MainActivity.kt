@@ -62,6 +62,23 @@ class MainActivity : AppCompatActivity() {
             }
             val exitIdx = parent.indexOfChild(btnExit)
             if (exitIdx >= 0) parent.addView(btnGamepad, exitIdx) else parent.addView(btnGamepad)
+            // jamal_menu_scroll
+            (parent.parent as? android.view.ViewGroup)?.let { grandParent ->
+                val pIdx = grandParent.indexOfChild(parent)
+                val pLp = parent.layoutParams
+                grandParent.removeView(parent)
+                val scroll = android.widget.ScrollView(this@MainActivity).apply {
+                    layoutParams = pLp
+                    isVerticalScrollBarEnabled = true
+                    isFillViewport = true
+                }
+                parent.layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                scroll.addView(parent)
+                grandParent.addView(scroll, pIdx)
+            }
         }
 
         btnResume.setOnClickListener {
