@@ -1054,20 +1054,24 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (GamepadMapper.isGamepadSource(event.source)) {
-            val mask = GamepadMapper.extractKeyMask(this, event.keyCode)
-            if (mask != 0) {
-                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                    gamepadKeyMask = gamepadKeyMask or mask
-                } else if (event.action == android.view.KeyEvent.ACTION_UP) {
-                    gamepadKeyMask = gamepadKeyMask and mask.inv()
-                }
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK ||
+            event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP ||
+            event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+            return super.dispatchKeyEvent(event)
+        }
+        val mask = GamepadMapper.extractKeyMask(this, event.keyCode)
+        if (mask != 0) {
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                gamepadKeyMask = gamepadKeyMask or mask
                 syncGamepadInput()
-                return true
+            } else if (event.action == android.view.KeyEvent.ACTION_UP) {
+                gamepadKeyMask = gamepadKeyMask and mask.inv()
+                syncGamepadInput()
             }
-            if (event.keyCode != android.view.KeyEvent.KEYCODE_BACK) {
-                return true
-            }
+            return true
+        }
+        if (GamepadMapper.isGamepadSource(event.source)) {
+            return true
         }
         return super.dispatchKeyEvent(event)
     }
