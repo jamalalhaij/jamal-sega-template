@@ -194,6 +194,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         setupButton(R.id.btnMode, MASK_MODE)
         setupButton(R.id.btnStart, MASK_START)
         setupRoundActionButtons()
+        disableUiFocusRecursive(findViewById(android.R.id.content))
 
         // زر الغش (ظاهر دائماً إذا وجدت أكواد في game_config.json)
         val btnCheat = findViewById<Button>(R.id.btnCheat)
@@ -1064,6 +1065,9 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                 syncGamepadInput()
                 return true
             }
+            if (event.keyCode != android.view.KeyEvent.KEYCODE_BACK) {
+                return true
+            }
         }
         return super.dispatchKeyEvent(event)
     }
@@ -1163,6 +1167,17 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             }
 
             rootView.addView(btn)
+        }
+    }
+
+    private fun disableUiFocusRecursive(view: android.view.View?) {
+        if (view == null) return
+        view.isFocusable = false
+        view.isFocusableInTouchMode = false
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) {
+                disableUiFocusRecursive(view.getChildAt(i))
+            }
         }
     }
 }
