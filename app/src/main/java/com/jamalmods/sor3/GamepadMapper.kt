@@ -18,17 +18,19 @@ object GamepadMapper {
 
     // Sega Genesis / Libretro RetroPad bitmasks
     const val MASK_B = 1 shl 0
-    const val MASK_Y = 1 shl 1
+    const val MASK_A = 1 shl 1
     const val MASK_SELECT = 1 shl 2   // Mode
     const val MASK_START = 1 shl 3
     const val MASK_UP = 1 shl 4
     const val MASK_DOWN = 1 shl 5
     const val MASK_LEFT = 1 shl 6
     const val MASK_RIGHT = 1 shl 7
-    const val MASK_A = 1 shl 8
+    const val MASK_C = 1 shl 8
     const val MASK_X = 1 shl 9
-    const val MASK_L = 1 shl 10       // C (or mapped Z/C)
-    const val MASK_R = 1 shl 11       // Z
+    const val MASK_Y = 1 shl 10
+    const val MASK_Z = 1 shl 11
+    const val MASK_L = MASK_C
+    const val MASK_R = MASK_Z
 
     data class SegaButton(val id: String, val label: String, val mask: Int, val defaultBinding: String)
 

@@ -1042,10 +1042,12 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
     fun openGamepadSettings() {
+        isPaused = true
         GamepadMapper.showMappingDialog(this) {
             gamepadKeyMask = 0
             gamepadAxisMask = 0
             syncGamepadInput()
+            isPaused = false
         }
     }
 
