@@ -1121,7 +1121,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             var dragOffsetY = 0f
 
             btn.setOnTouchListener { v, event ->
-                val isEditing = try { isEditMode } catch (_: Exception) { false }
+                val isEditing = isEditingLayout
                 if (isEditing) {
                     when (event.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {

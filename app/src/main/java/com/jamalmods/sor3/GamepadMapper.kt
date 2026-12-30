@@ -225,11 +225,13 @@ object GamepadMapper {
                         val v = event.getAxisValue(axis)
                         if (v > DEADZONE_CAPTURE) {
                             setBinding(context, btn, "AXIS:$axis:+")
+                            android.widget.Toast.makeText(context, "${btn.label} = AXIS_$axis (+)", android.widget.Toast.LENGTH_SHORT).show()
                             onCaptured()
                             dlg.dismiss()
                             return@setOnGenericMotionListener true
                         } else if (v < -DEADZONE_CAPTURE) {
                             setBinding(context, btn, "AXIS:$axis:-")
+                            android.widget.Toast.makeText(context, "${btn.label} = AXIS_$axis (-)", android.widget.Toast.LENGTH_SHORT).show()
                             onCaptured()
                             dlg.dismiss()
                             return@setOnGenericMotionListener true
