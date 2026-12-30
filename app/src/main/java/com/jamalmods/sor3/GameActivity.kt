@@ -762,6 +762,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
         isPaused = true
         val statePath = File(filesDir, "slot1.state").absolutePath
         val items = arrayOf(
+            "إعداد يد التحكم (الأنالوج والأزرار)",
             "حفظ اللعبة (Save State)",
             "استئناف الحفظ (Load State)",
             "أكواد الغش والشخصيات",
@@ -773,14 +774,15 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
             .setTitle("القائمة السريعة")
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> {
+                    0 -> openGamepadSettings()
+                    1 -> {
                         performQuickSave()
                         isPaused = false
                     }
-                    1 -> showLoadSavesDialog()
-                    2 -> showCheatsDialog()
-                    3 -> triggerStageSelectCombo()
-                    4 -> {
+                    2 -> showLoadSavesDialog()
+                    3 -> showCheatsDialog()
+                    4 -> triggerStageSelectCombo()
+                    5 -> {
                         cheatsList.forEach { it.enabled = false }
                         nativeResetCheats()
                         nativeClearRamFreezes()
@@ -797,7 +799,7 @@ class GameActivity : AppCompatActivity(), SurfaceHolder.Callback {
                         Toast.makeText(this, "تم إيقاف جميع أكواد الغش", Toast.LENGTH_SHORT).show()
                         isPaused = false
                     }
-                    5 -> {
+                    6 -> {
                         saveAutoState()
                         isPaused = false
                         finish()

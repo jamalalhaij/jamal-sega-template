@@ -51,6 +51,18 @@ class MainActivity : AppCompatActivity() {
         val btnCheats = findViewById<Button>(R.id.btnCheats)
         val btnSave = findViewById<Button>(R.id.btnSave)
         val btnExit = findViewById<Button>(R.id.btnExit)
+        // Add Gamepad & Analog settings button to Main Menu
+        (btnExit.parent as? android.view.ViewGroup)?.let { parent ->
+            val btnGamepad = Button(this).apply {
+                text = "إعداد يد التحكم (الأنالوج والأزرار)"
+                layoutParams = btnExit.layoutParams
+                background = btnExit.background?.constantState?.newDrawable()?.mutate()
+                setTextColor(btnExit.currentTextColor)
+                setOnClickListener { GamepadMapper.showMappingDialog(this@MainActivity) }
+            }
+            val exitIdx = parent.indexOfChild(btnExit)
+            if (exitIdx >= 0) parent.addView(btnGamepad, exitIdx) else parent.addView(btnGamepad)
+        }
 
         btnResume.setOnClickListener {
             val i = android.content.Intent(this, GameActivity::class.java)
